@@ -1,0 +1,1947 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lou Botanicals · Tablero Comercial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --rose:#c25b7e; --rose-deep:#9d3f60; --plum:#5e3650; --plum-deep:#43253b;
+  --powder:#f3dde4; --nude:#e9d4c4; --blush:#fbeef1; --cream:#fdfaf7;
+  --ink:#3a2531; --ink-soft:#6b5460; --line:#ecdbe1; --line-soft:#f4e7ec;
+  --ok:#3f9d6e; --ok-bg:#e4f3ea; --warn:#c98a16; --warn-bg:#fbf0d8;
+  --bad:#c0455a; --bad-bg:#f8e2e6; --gray:#9a8b92; --gray-bg:#efeaec;
+  --shadow:0 1px 2px rgba(67,37,59,.06),0 8px 28px rgba(67,37,59,.07);
+  --shadow-sm:0 1px 2px rgba(67,37,59,.08);
+  --radius:16px; --radius-sm:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--cream);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:'Fraunces',Georgia,serif;font-weight:600;margin:0;color:var(--plum);letter-spacing:-.01em}
+a{color:var(--rose-deep)}
+button{font-family:inherit;cursor:pointer}
+::selection{background:var(--powder)}
+.hidden{display:none !important}
+
+/* layout */
+#app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+#sidebar{background:linear-gradient(180deg,var(--plum-deep),var(--plum));color:#f7ecf0;padding:22px 14px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:11px;padding:4px 8px 18px}
+.brand .mark{width:34px;height:34px;border-radius:10px;background:radial-gradient(circle at 30% 25%,var(--powder),var(--rose));display:grid;place-items:center;font-family:'Fraunces';font-weight:700;color:var(--plum-deep);flex:none}
+.brand .t{line-height:1.15}
+.brand .t b{font-family:'Fraunces';font-weight:600;font-size:15px;color:#fff;display:block}
+.brand .t span{font-size:11px;color:#d9bccb;letter-spacing:.04em}
+.nav{display:flex;flex-direction:column;gap:1px;margin-top:6px}
+.nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;color:#e4cdd8;padding:9px 11px;border-radius:9px;font-size:13px;font-weight:500;transition:.15s}
+.nav button .ico{width:16px;text-align:center;opacity:.8;font-size:13px}
+.nav button:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav button.active{background:rgba(255,255,255,.13);color:#fff}
+.nav button.active .ico{opacity:1}
+.nav .sep{height:1px;background:rgba(255,255,255,.1);margin:9px 8px}
+.nav .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#bf97aa;padding:4px 11px;margin-top:6px}
+.side-foot{margin-top:14px;font-size:11px;color:#c19cae;padding:0 8px}
+.side-foot .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--bad);margin-right:5px}
+.side-foot .dot.on{background:#6fdca0}
+
+/* main */
+#main{display:flex;flex-direction:column;min-width:0}
+#topbar{position:sticky;top:0;z-index:30;background:rgba(253,250,247,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:13px 26px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#topbar .ttl{font-family:'Fraunces';font-size:19px;color:var(--plum);font-weight:600}
+#topbar .sub{font-size:12px;color:var(--ink-soft);margin-top:1px}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 13px;border-radius:9px;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;transition:.15s}
+.btn:hover{border-color:var(--rose);color:var(--rose-deep)}
+.btn.primary{background:var(--rose);border-color:var(--rose);color:#fff}
+.btn.primary:hover{background:var(--rose-deep);border-color:var(--rose-deep);color:#fff}
+.btn.ghost{background:none;border-color:transparent}
+.btn.sm{padding:5px 9px;font-size:11.5px}
+.btn.danger{color:var(--bad);border-color:var(--bad-bg)}
+.btn.danger:hover{background:var(--bad-bg)}
+
+#content{padding:24px 26px 80px;max-width:1500px;width:100%}
+.tab{display:none}
+.tab.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* global filter bar */
+#filterbar{display:flex;gap:9px;flex-wrap:wrap;align-items:flex-end;background:var(--blush);border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px;margin-bottom:20px}
+#filterbar .fg{display:flex;flex-direction:column;gap:3px}
+#filterbar label{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);font-weight:600}
+select,input[type=text],input[type=number],input[type=date],input[type=month],textarea{font-family:inherit;font-size:12.5px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 9px;outline:none;transition:.15s}
+select:focus,input:focus,textarea:focus{border-color:var(--rose);box-shadow:0 0 0 3px var(--blush)}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-soft);font-weight:500}
+
+/* cards */
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fill,minmax(195px,1fr))}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:16px 17px}
+.kpi{position:relative;overflow:hidden}
+.kpi .k-lbl{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);font-weight:600;display:flex;align-items:center;gap:5px}
+.kpi .k-val{font-family:'Fraunces';font-size:25px;font-weight:600;color:var(--plum);margin-top:7px;line-height:1.05}
+.kpi .k-val small{font-size:14px;color:var(--ink-soft);font-weight:500}
+.kpi .k-sub{font-size:11.5px;color:var(--ink-soft);margin-top:5px;display:flex;align-items:center;gap:6px}
+.kpi .src{position:absolute;top:13px;right:14px;font-size:9px;text-transform:uppercase;letter-spacing:.06em;padding:2px 6px;border-radius:20px;font-weight:700}
+.src.erp{background:var(--ok-bg);color:var(--ok)} .src.man{background:var(--warn-bg);color:var(--warn)} .src.der{background:var(--gray-bg);color:var(--gray)} .src.meta{background:#e7eefb;color:#3b62b8}
+.delta{font-weight:700;font-size:11.5px}
+.delta.up{color:var(--ok)} .delta.down{color:var(--bad)} .delta.flat{color:var(--gray)}
+
+/* badges & semaforo */
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.01em}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.gray{background:var(--gray-bg);color:var(--gray)} .pill.meta{background:#e7eefb;color:#3b62b8}
+.sem{width:11px;height:11px;border-radius:50%;display:inline-block}
+.sem.ok{background:var(--ok)} .sem.warn{background:var(--warn)} .sem.bad{background:var(--bad)} .sem.gray{background:var(--gray)}
+.face{font-size:18px}
+
+/* sections */
+.sec-h{display:flex;align-items:center;gap:10px;margin:26px 0 13px}
+.sec-h h2{font-size:17px}
+.sec-h .hint{font-size:12px;color:var(--ink-soft)}
+.sec-h:first-child{margin-top:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+@media(max-width:1100px){.two,.three{grid-template-columns:1fr}}
+.chart-card{min-height:60px}
+.chart-card h3{font-size:14px;margin-bottom:4px}
+.chart-card .ch-sub{font-size:11.5px;color:var(--ink-soft);margin-bottom:10px}
+.chwrap{position:relative;height:280px}
+.chwrap.sm{height:210px}
+
+/* tables */
+.tbl-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.tbl-tools .grow{flex:1}
+table.dt{width:100%;border-collapse:collapse;font-size:12.5px}
+table.dt th{text-align:left;font-weight:700;color:var(--ink-soft);font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:9px 10px;border-bottom:2px solid var(--line);cursor:pointer;white-space:nowrap;user-select:none}
+table.dt th.no-sort{cursor:default}
+table.dt th .ar{opacity:.35;font-size:9px}
+table.dt td{padding:9px 10px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+table.dt tbody tr:hover{background:var(--blush)}
+table.dt td.num,table.dt th.num{text-align:right;font-variant-numeric:tabular-nums}
+table.dt .muted{color:var(--gray)}
+.pager{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-top:11px;font-size:12px;color:var(--ink-soft)}
+.pager button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:4px 9px;font-size:12px}
+.pager button:disabled{opacity:.4;cursor:default}
+
+/* upload */
+.drop{border:2px dashed var(--nude);border-radius:var(--radius);background:var(--blush);padding:40px 22px;text-align:center;transition:.18s;cursor:pointer}
+.drop.drag{border-color:var(--rose);background:var(--powder)}
+.drop .big{font-family:'Fraunces';font-size:18px;color:var(--plum);margin-bottom:5px}
+.drop .small{font-size:12.5px;color:var(--ink-soft)}
+.filechips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.filechip{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:12px}
+.filechip .x{cursor:pointer;color:var(--gray);font-weight:700}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(67,37,59,.42);backdrop-filter:blur(3px);z-index:100;display:none;align-items:flex-start;justify-content:center;padding:38px 18px;overflow-y:auto}
+.overlay.show{display:flex}
+.modal{background:#fff;border-radius:18px;box-shadow:0 24px 70px rgba(67,37,59,.3);width:min(860px,100%);overflow:hidden;animation:pop .2s}
+@keyframes pop{from{transform:scale(.97) translateY(6px);opacity:0}to{transform:none;opacity:1}}
+.modal .m-h{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.modal .m-h h3{font-size:16px}
+.modal .m-b{padding:18px 22px;max-height:64vh;overflow-y:auto}
+.modal .m-f{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:9px;justify-content:flex-end;background:var(--cream)}
+
+/* misc */
+.note{font-size:12.5px;color:var(--ink-soft);background:var(--blush);border:1px solid var(--line);border-left:3px solid var(--rose);border-radius:10px;padding:11px 14px;margin:12px 0}
+.note.warn{background:var(--warn-bg);border-left-color:var(--warn);border-color:#f0e2c2;color:#7d5a12}
+.note.ok{background:var(--ok-bg);border-left-color:var(--ok);border-color:#cfe8da;color:#226347}
+.banner{display:flex;gap:11px;align-items:flex-start;background:var(--warn-bg);border:1px solid #f0e2c2;color:#7d5a12;border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:12.5px}
+.banner.ok{background:#eef5ee;border-color:#cfe3cd;color:#436b40}
+.banner.warn{background:var(--warn-bg);border-color:#f0e2c2;color:#7d5a12}
+.banner.danger{background:#fbeaee;border-color:#f0c9d2;color:#9d3145}
+.banner .face{font-size:18px;line-height:1.1}
+.banner b{color:#6b4d0f}
+.empty{text-align:center;color:var(--ink-soft);padding:46px 20px}
+.empty .e-ic{font-size:34px;opacity:.5;margin-bottom:8px}
+.empty .e-t{font-family:'Fraunces';font-size:17px;color:var(--plum);margin-bottom:5px}
+.tag{font-size:10px;padding:2px 7px;border-radius:6px;background:var(--gray-bg);color:var(--ink-soft);font-weight:600;letter-spacing:.03em}
+.bar-meter{height:8px;border-radius:6px;background:var(--line-soft);overflow:hidden;min-width:80px}
+.bar-meter > i{display:block;height:100%;border-radius:6px}
+.kvs{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:12.5px}
+.kvs dt{color:var(--ink-soft)} .kvs dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-soft);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 16px}
+fieldset legend{font-family:'Fraunces';font-weight:600;color:var(--plum);padding:0 8px;font-size:14px}
+.frow{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
+.frow .fg{display:flex;flex-direction:column;gap:3px}
+.frow label{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);font-weight:600}
+.toast-wrap{position:fixed;bottom:22px;right:22px;z-index:200;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--plum-deep);color:#fff;padding:11px 16px;border-radius:11px;font-size:13px;box-shadow:var(--shadow);animation:slidein .25s;max-width:340px}
+.toast.ok{background:#2f7a55} .toast.bad{background:#a83a4d} .toast.warn{background:#9a6f12}
+@keyframes slidein{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
+.spin{width:15px;height:15px;border:2px solid var(--line);border-top-color:var(--rose);border-radius:50%;display:inline-block;animation:sp .7s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.tabsub{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.tabsub button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 14px;font-size:12.5px;font-weight:600;color:var(--ink-soft)}
+.tabsub button.on{background:var(--plum);color:#fff;border-color:var(--plum)}
+code.kf{font-family:ui-monospace,monospace;background:var(--gray-bg);padding:1px 5px;border-radius:5px;font-size:11.5px}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand"><div class="mark">L</div><div class="t"><b>Lou Botanicals</b><span>Tablero comercial</span></div></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      <div><span class="dot" id="persistDot"></span><span id="persistTxt">Verificando persistencia…</span></div>
+      <div style="margin-top:6px" id="lastUpd">Sin datos cargados</div>
+    </div>
+  </aside>
+  <div id="main">
+    <div id="topbar">
+      <div><div class="ttl" id="pageTitle">Resumen ejecutivo</div><div class="sub" id="pageSub">Decisiones comerciales y publicitarias sobre venta real cuadrada contra ERP</div></div>
+      <div class="spacer"></div>
+      <button class="btn ghost sm" id="btnFiltersToggle">⚙ Filtros</button>
+      <button class="btn sm" onclick="App.exportBackup()">⬇ Respaldo</button>
+      <button class="btn primary sm" onclick="App.go('cargar')">+ Cargar datos</button>
+    </div>
+    <div id="content"></div>
+  </div>
+</div>
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+<div class="toast-wrap" id="toasts"></div>
+<script>
+"use strict";
+/* ============================================================
+   LOU BOTANICALS · Tablero comercial — motor de datos
+   Único archivo, IndexedDB, sin build. KPI primario sin IGV.
+   ============================================================ */
+const IGV_FACTOR = 1.18;
+const DB_NAME = "lou_dash_v4";
+const DB_VER = 1;
+const STORES = ["rawComprobantesERP","rawDetalleERP","rawPrestaShop","rawMetaAds","rawMetas",
+  "rawSkuOverrides","rawPublicidadManual","rawKpiConfig","rawCanalMapping","rawClientesOverrides",
+  "rawConciliacionesManuales","cargas","config","auditLog"];
+
+/* ---------- helpers ---------- */
+const $=(s,el=document)=>el.querySelector(s);
+const $$=(s,el=document)=>[...el.querySelectorAll(s)];
+const fmt={
+  money:(n,dec=0)=> n==null||isNaN(n)?"N/D":"S/ "+Number(n).toLocaleString("es-PE",{minimumFractionDigits:dec,maximumFractionDigits:dec}),
+  money2:(n)=>fmt.money(n,2),
+  int:(n)=> n==null||isNaN(n)?"N/D":Number(Math.round(n)).toLocaleString("es-PE"),
+  dec:(n,d=2)=> n==null||isNaN(n)?"N/D":Number(n).toLocaleString("es-PE",{minimumFractionDigits:d,maximumFractionDigits:d}),
+  pct:(n,d=1)=> n==null||isNaN(n)?"N/D":Number(n).toLocaleString("es-PE",{minimumFractionDigits:d,maximumFractionDigits:d})+"%",
+  x:(n,d=1)=> n==null||isNaN(n)||!isFinite(n)?"N/D":Number(n).toLocaleString("es-PE",{minimumFractionDigits:d,maximumFractionDigits:d})+"×",
+  date:(d)=> !d?"":(d instanceof Date? d.toLocaleDateString("es-PE"):String(d)),
+  ym:(d)=> !d?"":(d instanceof Date? d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"):String(d)),
+};
+const MESES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Setiembre","Octubre","Noviembre","Diciembre"];
+function num(v){ if(v==null||v==="")return 0; if(typeof v==="number")return isFinite(v)?v:0;
+  let s=String(v).replace(/\s/g,"").replace(/[^0-9.,\-]/g,""); 
+  if(s.indexOf(",")>-1&&s.indexOf(".")>-1){ s=s.replace(/,/g,""); } else if(s.indexOf(",")>-1&&s.indexOf(".")===-1){ s=s.replace(/,/g,"."); }
+  const n=parseFloat(s); return isNaN(n)?0:n; }
+function nh(s){ if(s==null)return ""; s=String(s).trim().toLowerCase().replace(/ñ/g,"\u0001");
+  s=s.normalize("NFD").replace(/[\u0300-\u036f]/g,""); s=s.replace(/\u0001/g,"ñ");
+  s=s.replace(/[_\-]+/g," ").replace(/[.;:,]/g,"").replace(/\s+/g," ").trim(); return s; }
+function normTxt(s){ return s==null?"":String(s).trim().replace(/\s+/g," "); }
+function normKeyTxt(s){ return nh(s); }
+function toDate(v){ if(v==null||v==="")return null; if(v instanceof Date)return isNaN(v)?null:v;
+  if(typeof v==="number"){ const d=new Date(Math.round((v-25569)*86400*1000)); return isNaN(d)?null:d; }
+  let s=String(v).trim(); let m=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/); if(m)return new Date(+m[1],+m[2]-1,+m[3]);
+  m=s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/); if(m)return new Date(+m[3],+m[2]-1,+m[1]);
+  const d=new Date(s); return isNaN(d)?null:d; }
+function ymKey(d){ return d? d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0") : null; }
+function round2(n){ return Math.round((n+Number.EPSILON)*100)/100; }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function hashStr(s){ let h=0; for(let i=0;i<s.length;i++){ h=(h<<5)-h+s.charCodeAt(i); h|=0; } return (h>>>0).toString(16); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function debounce(fn,ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; }
+
+/* ---------- IndexedDB ---------- */
+const DB={ db:null,
+  open(){ return new Promise((res,rej)=>{ const r=indexedDB.open(DB_NAME,DB_VER);
+    r.onupgradeneeded=e=>{ const db=e.target.result; STORES.forEach(s=>{ if(!db.objectStoreNames.contains(s)) db.createObjectStore(s,{keyPath:"_k"}); }); };
+    r.onsuccess=e=>{ this.db=e.target.result; res(this.db); }; r.onerror=()=>rej(r.error); }); },
+  tx(store,mode="readonly"){ return this.db.transaction(store,mode).objectStore(store); },
+  put(store,key,val){ return new Promise((res,rej)=>{ const o=this.tx(store,"readwrite"); const r=o.put({_k:key,v:val}); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); },
+  get(store,key){ return new Promise((res,rej)=>{ const r=this.tx(store).get(key); r.onsuccess=()=>res(r.result?r.result.v:undefined); r.onerror=()=>rej(r.error); }); },
+  all(store){ return new Promise((res,rej)=>{ const r=this.tx(store).getAll(); r.onsuccess=()=>res((r.result||[]).map(x=>x.v)); r.onerror=()=>rej(r.error); }); },
+  clear(store){ return new Promise((res,rej)=>{ const r=this.tx(store,"readwrite").clear(); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); },
+};
+
+/* ---------- detección de fuente por firma ---------- */
+const SIGN={
+  comprobante:["sunat tipo comp","serie","correlativo","subtotal","igv","total","centro de ingresos"],
+  detalle:["serie","correlativo","categoria","codigoint","cantidad","valor vta tot","centro de ingresos"],
+  prestashop:["id order","order date","id order detail","line type","sku","product name","qty","line total incl"],
+  metas:["canales redes","enero","febrero","marzo","abril","mayo"],
+  metaads:["nombre de la campaña","objetivo","resultados","importe gastado (pen)","impresiones","alcance"],
+};
+const SRC_LABEL={comprobante:"Comprobantes ERP",detalle:"Detalle ERP",prestashop:"Detalle ecommerce PrestaShop",metas:"Metas comerciales",metaads:"Meta Ads"};
+function detectHeaderRow(rows){ // returns header row index 0..7 maximizing keyword hits across all signatures
+  const allkw=new Set([].concat(...Object.values(SIGN)));
+  let best=0,bs=-1; const lim=Math.min(8,rows.length);
+  for(let r=0;r<lim;r++){ const cells=(rows[r]||[]).map(nh); let sc=0; cells.forEach(c=>{ if(allkw.has(c))sc++; }); if(sc>bs){bs=sc;best=r;} }
+  return best;
+}
+function classifySource(headerCells){
+  const set=new Set(headerCells.map(nh));
+  let best=null,bs=0;
+  for(const k in SIGN){ const hit=SIGN[k].filter(x=>set.has(x)).length; const sc=hit/SIGN[k].length; if(sc>bs){bs=sc;best=k;} }
+  return {type:best,conf:bs};
+}
+function rowsToObjects(rows,hr){
+  const H=(rows[hr]||[]).map(x=>nh(x));
+  const Hraw=(rows[hr]||[]).map(x=>normTxt(x));
+  const out=[];
+  for(let i=hr+1;i<rows.length;i++){ const r=rows[i]; if(!r||r.every(c=>c==null||c===""))continue;
+    const o={}; H.forEach((h,j)=>{ if(h)o[h]=r[j]; }); out.push(o); }
+  return {objects:out,header:Hraw};
+}
+
+/* ---------- mapeo de canales (editable) ---------- */
+const DEFAULT_CANAL_MAP=[
+  ["whatsapp","Digital","WHATSAPP",true,""],["web","Digital","WEB",true,""],
+  ["instagram","Digital","INSTAGRAM",true,""],["messenger","Digital","MESSENGER",true,""],
+  ["tik tok","Digital","TIKTOK",true,""],["tiktok","Digital","TIKTOK",true,""],
+  ["facebook","Digital","FACEBOOK",true,""],
+  ["jockey club","Presencial","JOCKEY",true,"Módulo Jockey"],["jockey","Presencial","JOCKEY",true,""],
+  ["dasso","Presencial","DASSO",true,"Showroom Dasso"],["showroom","Presencial","SHOWROOM",true,"Showroom principal"],
+  ["tiendas","Presencial","RETAIL",true,""],["inretail","Presencial","RETAIL",true,""],
+  ["feria","Presencial","FERIA",true,""],["otras ferias","Presencial","FERIA",true,""],
+  ["rappi","Digital","OTRO",true,"Marketplace delivery"],["yapetienda","Digital","OTRO",true,"Marketplace"],
+  ["venta masterclass","Otros","SIN ASIGNAR",true,"Origen Masterclass — la línea se identifica por categoría"],
+  ["cupo masterclass","Otros","SIN ASIGNAR",true,"Origen Masterclass"],
+  ["obsequios","Otros","OTRO",true,"No suma a venta"],["sale","Otros","OTRO",true,""],
+  ["live","Digital","OTRO",true,"Live shopping"],["activaciones","Otros","OTRO",true,""],
+  ["taller","Otros","OTRO",true,""],["marketing","Otros","OTRO",true,""],
+  ["",  "Otros","SIN ASIGNAR",true,"Centro de ingresos vacío en ERP"],
+].map(a=>({centroIngresoERP:a[0],ambitoComercial:a[1],canalNormalizado:a[2],activo:a[3],observacion:a[4]}));
+
+/* ---------- KPI config (editable) ---------- */
+const DEFAULT_KPI=[
+  {idKPI:"cumplimiento",nombreKPI:"Cumplimiento de meta",ambito:"Comercial",unidad:"%",direccion:"MAYOR_ES_MEJOR",limiteRojo:80,limiteAmarillo:95,limiteVerde:100,meta:100,activo:true},
+  {idKPI:"mer",nombreKPI:"MER (venta digital / gasto Meta)",ambito:"Publicidad",unidad:"×",direccion:"MAYOR_ES_MEJOR",limiteRojo:3,limiteAmarillo:5,limiteVerde:7,meta:7,activo:true},
+  {idKPI:"roas_web",nombreKPI:"ROAS operativo Web",ambito:"Publicidad",unidad:"×",direccion:"MAYOR_ES_MEJOR",limiteRojo:5,limiteAmarillo:10,limiteVerde:14,meta:18,activo:true},
+  {idKPI:"roas_wsp",nombreKPI:"ROAS operativo WhatsApp",ambito:"Publicidad",unidad:"×",direccion:"RANGO_OBJETIVO",limiteRojo:8,limiteAmarillo:11,limiteVerde:12,meta:12,activo:true},
+  {idKPI:"ratio_gasto",nombreKPI:"Gasto Meta sobre ventas",ambito:"Publicidad",unidad:"%",direccion:"MENOR_ES_MEJOR",limiteRojo:25,limiteAmarillo:18,limiteVerde:12,meta:12,activo:true},
+  {idKPI:"cpa_web",nombreKPI:"CPA operativo Web",ambito:"Publicidad",unidad:"S/",direccion:"MENOR_ES_MEJOR",limiteRojo:90,limiteAmarillo:60,limiteVerde:40,meta:40,activo:true},
+  {idKPI:"concil",nombreKPI:"Tasa de conciliación PrestaShop↔ERP",ambito:"Calidad",unidad:"%",direccion:"MAYOR_ES_MEJOR",limiteRojo:70,limiteAmarillo:85,limiteVerde:95,meta:95,activo:true},
+  {idKPI:"cuadre_meta",nombreKPI:"Cuadre gasto manual vs Meta",ambito:"Publicidad",unidad:"%",direccion:"MENOR_ES_MEJOR",limiteRojo:10,limiteAmarillo:5,limiteVerde:2,meta:0,activo:true},
+];
+const DEFAULT_CONFIG={
+  metaObjMap:{"venta a web":"VENTA_WEB","mensajes":"MENSAJES","trafico":"TRAFICO","tráfico":"TRAFICO"},
+  heroes:["calypso","cybelle","lash","blush"],
+  rutina:["pack doble limpieza","mayu","absolute bliss","cybelle","calypso","hera","theia","athena"],
+  excludeWords:["delivery","envio","envío","transporte","masterclass","obsequio","tester","flete","despacho"],
+  rfm:{feiR:60,feiF:4,feiM:1500,prospR:90,prospF:2,regR:120,segR:180},
+  cuadreTol:{verde:2,amarillo:5},
+  excludePrestaSinComp:false,
+  github:{repo:"",branch:"main",path:"index.html",token:""},
+};
+
+/* ---------- parsers por fuente ---------- */
+function parseComprobante(o){
+  const f=toDate(o["fecha de venta"]);
+  const tipo=normTxt(o["sunat tipo comp"]);
+  const serie=normTxt(o["serie"]), corr=normTxt(o["correlativo"]);
+  const docKey=tipo+"|"+serie+"|"+corr;
+  const anulado=normTxt(o["anulado?"])!=="";
+  const sub=num(o["subtotal"]), igv=num(o["igv"]), tot=num(o["total"]);
+  const grat=num(o["operacion gratuita"]);
+  return { _k:docKey, docKey, fecha:f, ym:ymKey(f), anulado, tipoComp:tipo,
+    serie, correlativo:corr, esNC:tipo==="07", clase:normTxt(o["clase de doc"]),
+    montoSinIGV:sub, igv, montoConIGV:tot, gratuito:grat,
+    centroIngresoERP:normTxt(o["centro de ingresos"]), vendedor:normTxt(o["vendedor"]),
+    ruc:normTxt(o["ruc/documento"]), cliente:normTxt(o["nombre cliente"]),
+    correo:normTxt(o["correos"]||o["correo"]), telf:normTxt(o["telf cliente"]),
+    memo:normTxt(o["memo"]), descripcion:normTxt(o["descripcion"]), sucursal:normTxt(o["sucursal"]) };
+}
+function parseDetalle(o,idx){
+  const f=toDate(o["fecha de venta"]);
+  const tipo=normTxt(o["sunat tipo comp"]), serie=normTxt(o["serie"]), corr=normTxt(o["correlativo"]);
+  const docKey=tipo+"|"+serie+"|"+corr;
+  const cod=normTxt(o["codigoint"]);
+  return { _k:docKey+"|"+cod+"|"+idx, docKey, fecha:f, ym:ymKey(f),
+    anulado:normTxt(o["anulado?"])!=="", tipoComp:tipo, esNC:tipo==="07",
+    centroIngresoERP:normTxt(o["centro de ingresos"]),
+    categoria:normTxt(o["categoria"]), subcategoria:normTxt(o["subcategoria"]),
+    codigoInt:cod, nombre:normTxt(o["nombre"]), marca:normTxt(o["marca"]),
+    cantidad:num(o["cantidad"]), valorVtaTot:num(o["valor vta tot"]),
+    igv:num(o["igv"]), precioVtaTot:num(o["precio vta tot"]),
+    gratuito:num(o["val tot gratuito"]), vendedor:normTxt(o["vendedor"]),
+    correo:normTxt(o["email cliente"]), telf:normTxt(o["telf cliente"]),
+    cliente:normTxt(o["nombre cliente"]) };
+}
+function parsePresta(o){
+  const f=toDate(o["order date"]);
+  const idOrder=normTxt(o["id order"]), idDet=normTxt(o["id order detail"]);
+  const cSku=normTxt(o["component sku"]), cName=normTxt(o["component name"]);
+  return { _k:idOrder+"|"+idDet+"|"+cSku+"|"+cName, idOrder, idDet, fecha:f, ym:ymKey(f),
+    lineType:normTxt(o["line type"]).toUpperCase(), sku:normTxt(o["sku"]), productName:normTxt(o["product name"]),
+    qty:num(o["qty"]), lineTotalIncl:num(o["line total incl"]), lineTotalExcl:num(o["line total excl"]),
+    orderTotalIncl:num(o["order total incl pen"]||o["order total incl"]),
+    customerEmail:normKeyTxt(o["customer email"]), customerName:normTxt((o["customer firstname"]||"")+" "+(o["customer lastname"]||"")),
+    shippingPhone:normTxt(o["shipping phone"]), salesAgent:normTxt(o["sales agent"]),
+    componentQty:num(o["component qty"]), componentName:cName, componentSku:cSku,
+    componentPriceExcl:num(o["component catalog price excl"]), costoUnit:num(o["costo unitario"]),
+    centroIngresoPS:normTxt(o["centro ingreso"]) };
+}
+function parseMetaAds(o){
+  const ini=toDate(o["inicio del informe"]), fin=toDate(o["fin del informe"]);
+  const camp=normTxt(o["nombre de la campaña"]); if(!camp)return null;
+  const objRaw=normTxt(o["objetivo"]||o["objetivo "]);
+  const obj=(App.config.metaObjMap[nh(objRaw)])||"OTRO";
+  return { _k:ymKey(ini)+"|"+camp+"|"+obj, ini, fin, ym:ymKey(ini), campania:camp, objetivoRaw:objRaw, objetivo:obj,
+    resultados:num(o["resultados"]), indicador:normTxt(o["indicador de resultado"]),
+    costoResultado:num(o["costo por resultados"]), gasto:num(o["importe gastado (pen)"]),
+    impresiones:num(o["impresiones"]), alcance:num(o["alcance"]),
+    presupuesto:num(o["presupuesto del conjunto de anuncios"]), atribucion:normTxt(o["configuracion de atribucion"]) };
+}
+function parseMetasMatrix(rows,hr){
+  // header row hr has months; subsequent rows: channel + 12 month metas
+  const H=(rows[hr]||[]).map(nh);
+  const mesIdx={}; MESES.forEach((m,i)=>{ const k=nh(m); const j=H.indexOf(k); if(j>-1)mesIdx[i]=j; });
+  const canalCol=0; const out=[];
+  for(let r=hr+1;r<rows.length;r++){ const row=rows[r]; if(!row)continue;
+    const canalRaw=normTxt(row[canalCol]); if(!canalRaw||nh(canalRaw)==="total"||nh(canalRaw)==="meta mensual")continue;
+    const canalN=mapMetaCanal(canalRaw);
+    for(let m=0;m<12;m++){ if(mesIdx[m]==null)continue; const val=num(row[mesIdx[m]]); if(val<=0)continue;
+      out.push({_k:(App.metasYear)+"|"+(m+1)+"|"+ (canalN.linea==="MASTERCLASS"?"MASTERCLASS":"VENTA") +"|"+canalN.canal,
+        anio:App.metasYear, mes:m+1, canal:canalN.canal, linea:canalN.linea, tipoMeta:canalN.linea==="MASTERCLASS"?"CUPO_MONTO":"VENTA",
+        meta:val, canalRaw }); } }
+  return out;
+}
+function mapMetaCanal(raw){
+  const k=nh(raw);
+  if(k.includes("masterclass")) return {canal:"CUPO MASTERCLASS",linea:"MASTERCLASS"};
+  if(k.includes("whatsapp")) return {canal:"WHATSAPP",linea:"PRODUCTOS"};
+  if(k.includes("web")) return {canal:"WEB",linea:"PRODUCTOS"};
+  if(k.includes("instagram")) return {canal:"INSTAGRAM",linea:"PRODUCTOS"};
+  if(k.includes("jockey")) return {canal:"JOCKEY",linea:"PRODUCTOS"};
+  if(k.includes("dasso")) return {canal:"DASSO",linea:"PRODUCTOS"};
+  if(k.includes("showroom")) return {canal:"SHOWROOM",linea:"PRODUCTOS"};
+  return {canal:raw.toUpperCase(),linea:"PRODUCTOS"};
+}
+</script>
+<script>
+const App={
+  // raw stores (arrays)
+  comprobantes:[], detalle:[], presta:[], metaAds:[], metas:[], skuOverrides:[],
+  publicidadManual:[], canalMap:[], kpiConfig:[], clientesOverrides:[], conciliacionesManuales:[],
+  cargas:[], auditLog:[],
+  config:JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
+  metasYear:new Date().getFullYear(),
+  // derived
+  model:null, pending:[], filters:{}, _charts:{},
+  curTab:"resumen",
+
+  async init(){
+    await DB.open();
+    await this.loadAll();
+    this.buildNav();
+    this.checkPersistence();
+    this.bindGlobals();
+    this.rebuild();
+    this.go(location.hash.replace("#","")||"resumen");
+  },
+  async loadAll(){
+    this.comprobantes=await DB.all("rawComprobantesERP");
+    this.detalle=await DB.all("rawDetalleERP");
+    this.presta=await DB.all("rawPrestaShop");
+    this.metaAds=await DB.all("rawMetaAds");
+    this.metas=await DB.all("rawMetas");
+    this.skuOverrides=await DB.all("rawSkuOverrides");
+    this.publicidadManual=await DB.all("rawPublicidadManual");
+    this.clientesOverrides=await DB.all("rawClientesOverrides");
+    this.conciliacionesManuales=await DB.all("rawConciliacionesManuales");
+    this.cargas=await DB.all("cargas");
+    this.auditLog=await DB.all("auditLog");
+    const km=await DB.all("rawKpiConfig"); this.kpiConfig= km.length? km : JSON.parse(JSON.stringify(DEFAULT_KPI));
+    const cm=await DB.all("rawCanalMapping"); this.canalMap= cm.length? cm : JSON.parse(JSON.stringify(DEFAULT_CANAL_MAP));
+    const cfg=await DB.get("config","main"); if(cfg)this.config=Object.assign(JSON.parse(JSON.stringify(DEFAULT_CONFIG)),cfg);
+  },
+  async saveStore(store,arr){ await DB.clear(store); for(const x of arr){ if(x._k==null)x._k=uid(); await DB.put(store,x._k,x); } },
+  async saveConfig(){ await DB.put("config","main",this.config); },
+
+  /* ---- canal lookup ---- */
+  canalLookup(centro){
+    const k=nh(centro);
+    let m=this.canalMap.find(x=>nh(x.centroIngresoERP)===k && x.activo);
+    if(!m && k==="") m=this.canalMap.find(x=>x.centroIngresoERP===""&&x.activo);
+    if(m)return {ambito:m.ambitoComercial,canal:m.canalNormalizado,known:true};
+    return {ambito:"Otros",canal:"SIN ASIGNAR",known:false};
+  },
+  isMasterclass(d){
+    const cat=nh(d.categoria), sku=nh(d.codigoInt||d.sku), nom=nh(d.nombre||d.productName);
+    if(cat==="master")return true;
+    if(sku.startsWith("mastc"))return true;
+    if(nom.includes("masterclass"))return true;
+    const ov=this.skuOverrides.find(o=>nh(o.codigoInt)===nh(d.codigoInt));
+    if(ov && nh(ov.lineaNegocio)==="masterclass")return true;
+    return false;
+  },
+  isExcludedProduct(nombre,categoria){
+    const n=nh(nombre), c=nh(categoria);
+    return this.config.excludeWords.some(w=>{ const wk=nh(w); return n.includes(wk)||c.includes(wk); });
+  },
+
+  /* ============ MODEL BUILD ============ */
+  rebuild(){
+    const t0=performance.now();
+    const m={ generated:Date.now() };
+    // 1) comprobantes index
+    m.compByKey={}; this.comprobantes.forEach(c=>{ m.compByKey[c.docKey]=c; });
+    m.validComp=this.comprobantes.filter(c=>!c.anulado);
+    // 2) financial totals from comprobantes (verdad financiera)
+    // 3) reconciliation comp <-> detalle
+    m.detByKey={}; this.detalle.forEach(d=>{ (m.detByKey[d.docKey]=m.detByKey[d.docKey]||[]).push(d); });
+    // attach canal/ambito + masterclass flags to detalle
+    this.detalle.forEach(d=>{ const cl=this.canalLookup(d.centroIngresoERP); d._canal=cl.canal; d._ambito=cl.ambito; d._known=cl.known; d._mc=this.isMasterclass(d); });
+    this.comprobantes.forEach(c=>{ const cl=this.canalLookup(c.centroIngresoERP); c._canal=cl.canal; c._ambito=cl.ambito; c._known=cl.known; });
+    // 4) PrestaShop reconciliation against ERP
+    m.recon=this.reconcilePresta();
+    // 5) RFM clientes
+    m.clientes=this.buildClientes();
+    this.model=m;
+    this.model._ms=Math.round(performance.now()-t0);
+  },
+
+  /* aggregate ERP detalle under current filters */
+  filteredDetalle(){
+    const f=this.filters;
+    return this.detalle.filter(d=>{
+      if(d.anulado && !f.incAnulados)return false;
+      if(d.esNC && f.excNC)return false;
+      if(f.y && (!d.fecha||d.fecha.getFullYear()!=f.y))return false;
+      if(f.m && (!d.fecha||(d.fecha.getMonth()+1)!=f.m))return false;
+      if(f.d1 && d.fecha && d.fecha< f.d1)return false;
+      if(f.d2 && d.fecha && d.fecha> f.d2)return false;
+      if(f.ambito && d._ambito!=f.ambito)return false;
+      if(f.canal && d._canal!=f.canal)return false;
+      if(f.centro && nh(d.centroIngresoERP)!=nh(f.centro))return false;
+      if(f.vendedor && nh(d.vendedor)!=nh(f.vendedor))return false;
+      if(f.categoria && nh(d.categoria)!=nh(f.categoria))return false;
+      if(f.linea){ if(f.linea==="MASTERCLASS" && !d._mc)return false; if(f.linea==="PRODUCTOS" && d._mc)return false; }
+      if(f.excMC && d._mc)return false;
+      return true;
+    });
+  },
+  filteredComprobantes(){
+    const f=this.filters;
+    return this.comprobantes.filter(c=>{
+      if(c.anulado && !f.incAnulados)return false;
+      if(c.esNC && f.excNC)return false;
+      if(f.y && (!c.fecha||c.fecha.getFullYear()!=f.y))return false;
+      if(f.m && (!c.fecha||(c.fecha.getMonth()+1)!=f.m))return false;
+      if(f.d1 && c.fecha && c.fecha< f.d1)return false;
+      if(f.d2 && c.fecha && c.fecha> f.d2)return false;
+      if(f.ambito && c._ambito!=f.ambito)return false;
+      if(f.canal && c._canal!=f.canal)return false;
+      if(f.centro && nh(c.centroIngresoERP)!=nh(f.centro))return false;
+      if(f.vendedor && nh(c.vendedor)!=nh(f.vendedor))return false;
+      return true;
+    });
+  },
+
+  /* core financial summary (sin IGV primario, comprobantes válidos) */
+  summary(){
+    const comp=this.filteredComprobantes().filter(c=>!c.anulado);
+    const det=this.filteredDetalle().filter(d=>!d.anulado);
+    let netSin=0,netCon=0,grat=0,nc=0,ncCnt=0,pedidos=0; const cliSet=new Set();
+    comp.forEach(c=>{ netSin+=c.montoSinIGV; netCon+=c.montoConIGV; grat+=c.gratuito;
+      if(c.esNC){ nc+=c.montoSinIGV; ncCnt++; } else pedidos++;
+      const id=this.clienteId(c); if(id)cliSet.add(id); });
+    let unidades=0, ventaMC=0, cuposMC=0, mcBuyers=new Set();
+    det.forEach(d=>{ if(d._mc){ ventaMC+=d.valorVtaTot; cuposMC+=d.cantidad; const id=this.clienteIdDet(d); if(id)mcBuyers.add(id); }
+      else if(!this.isExcludedProduct(d.nombre,d.categoria)){ unidades+=d.cantidad; } });
+    // digital vs presencial (comprobantes)
+    let dig=0,pres=0,otro=0;
+    comp.forEach(c=>{ if(c._ambito==="Digital")dig+=c.montoSinIGV; else if(c._ambito==="Presencial")pres+=c.montoSinIGV; else otro+=c.montoSinIGV; });
+    return {netSin,netCon,grat,nc,ncCnt,pedidos,clientes:cliSet.size,unidades,
+      ventaMC,cuposMC,mcBuyers:mcBuyers.size, dig,pres,otro,
+      ticket: pedidos? netSin/pedidos : 0,
+      mixDig: (dig+pres)? dig/(dig+pres)*100:0 };
+  },
+  clienteId(c){ return nh(c.ruc)||nh(c.correo)||nh(c.telf)||nh(c.cliente)||null; },
+  clienteIdDet(d){ return nh(d.correo)||nh(d.telf)||nh(d.cliente)||null; },
+
+  /* ============ RECONCILIATION PrestaShop <-> ERP ============ */
+  reconcilePresta(){
+    // dedup presta orders (header level) by idOrder
+    const orders={};
+    this.presta.forEach(p=>{ if(!orders[p.idOrder]){ orders[p.idOrder]={idOrder:p.idOrder,fecha:p.fecha,ym:p.ym,
+      email:p.customerEmail,phone:nh(p.shippingPhone),name:p.customerName,total:round2(p.orderTotalIncl||0),matched:null,method:null,diff:null}; } });
+    const ordArr=Object.values(orders);
+    // index ERP comprobantes by rounded total, mark used
+    const compAvail=this.comprobantes.filter(c=>!c.anulado && !c.esNC);
+    const byTotal={}; compAvail.forEach(c=>{ const k=round2(c.montoConIGV).toFixed(2); (byTotal[k]=byTotal[k]||[]).push(c); });
+    const used=new Set();
+    // priority 0: id_order found in ERP memo/descripcion
+    const erpOrderRef={}; // pedido number -> comp
+    compAvail.forEach(c=>{ const txt=(c.memo+" "+c.descripcion); const mm=txt.match(/pedido[:\s#]*([0-9]{4,})/i)||txt.match(/\b(30\d{5,})\b/); if(mm){ erpOrderRef[mm[1]]=erpOrderRef[mm[1]]||c; } });
+    ordArr.forEach(o=>{ const c=erpOrderRef[o.idOrder]; if(c && !used.has(c.docKey)){ o.matched=c.docKey; o.method="ref_pedido"; o.diff=round2(o.total-c.montoConIGV); used.add(c.docKey); } });
+    // greedy filters
+    const within=(a,b,days)=> a&&b? Math.abs((a-b)/86400000)<=days : false;
+    const tryMatch=(o,test,method)=>{ const k=round2(o.total).toFixed(2); const cands=(byTotal[k]||[]).filter(c=>!used.has(c.docKey)); 
+      for(const c of cands){ if(test(o,c)){ o.matched=c.docKey;o.method=method;o.diff=round2(o.total-c.montoConIGV);used.add(c.docKey);return true; } } return false; };
+    const unmatched=()=>ordArr.filter(o=>!o.matched && o.total>0);
+    unmatched().forEach(o=> tryMatch(o,(o,c)=> nh(c.correo)===o.email && o.email && within(o.fecha,c.fecha,3),"total+correo+f3"));
+    unmatched().forEach(o=> tryMatch(o,(o,c)=> nh(c.correo)===o.email && o.email,"total+correo"));
+    unmatched().forEach(o=> tryMatch(o,(o,c)=> nh(c.telf)===o.phone && o.phone,"total+telf"));
+    unmatched().forEach(o=> tryMatch(o,(o,c)=> within(o.fecha,c.fecha,5),"total+f5"));
+    unmatched().forEach(o=>{ const k=round2(o.total).toFixed(2); const cands=(byTotal[k]||[]).filter(c=>!used.has(c.docKey)); if(cands.length===1){ const c=cands[0]; o.matched=c.docKey;o.method="total_unico";o.diff=round2(o.total-c.montoConIGV);used.add(c.docKey);} });
+    // manual matches
+    this.conciliacionesManuales.forEach(mm=>{ const o=orders[mm.idOrder]; if(o){o.matched=mm.docKey;o.method="manual";o.diff=mm.diff||0;} });
+    const matched=ordArr.filter(o=>o.matched);
+    const noComp=ordArr.filter(o=>!o.matched && o.total>0);
+    const compNoOrder=compAvail.filter(c=>!used.has(c.docKey));
+    const montoSinConciliar=noComp.reduce((s,o)=>s+(o.total||0),0); // con IGV
+    return { orders:ordArr, matched, noComp, compNoOrder, used,
+      tasa: ordArr.length? matched.length/ordArr.filter(o=>o.total>0).length*100:0,
+      montoSinConciliar, ventaPotencialPrestaSinComp: round2(montoSinConciliar/IGV_FACTOR),
+      totalOrders: ordArr.filter(o=>o.total>0).length };
+  },
+
+  /* ============ CLIENTES / RFM / CLV ============ */
+  buildClientes(){
+    const det=this.detalle.filter(d=>!d.anulado);
+    const comp=this.comprobantes.filter(c=>!c.anulado);
+    const map={};
+    const keyComp=c=> nh(c.ruc)||nh(c.correo)||nh(c.telf)||nh(c.cliente);
+    comp.forEach(c=>{ const id=keyComp(c); if(!id)return;
+      const r=map[id]||(map[id]={id,nombre:c.cliente||id,correo:c.correo,telf:c.telf,ruc:c.ruc,
+        first:c.fecha,last:c.fecha,freq:0,monetary:0,canales:{},centros:{},vendedoras:{},productos:{},mc:false,web:false,pres:false});
+      if(c.esNC){ r.monetary+=c.montoSinIGV; return; }
+      r.freq++; r.monetary+=c.montoSinIGV;
+      if(c.fecha){ if(!r.first||c.fecha<r.first)r.first=c.fecha; if(!r.last||c.fecha>r.last)r.last=c.fecha; }
+      r.canales[c._canal]=(r.canales[c._canal]||0)+c.montoSinIGV;
+      r.centros[c.centroIngresoERP||"—"]=(r.centros[c.centroIngresoERP||"—"]||0)+c.montoSinIGV;
+      r.vendedoras[c.vendedor||"—"]=(r.vendedoras[c.vendedor||"—"]||0)+c.montoSinIGV;
+      if(c._ambito==="Digital")r.web=true; if(c._ambito==="Presencial")r.pres=true;
+    });
+    // enrich product & masterclass from detalle by client key
+    det.forEach(d=>{ const id=nh(d.correo)||nh(d.telf)||nh(d.cliente); if(!id||!map[id])return;
+      if(d._mc){map[id].mc=true;} else if(!this.isExcludedProduct(d.nombre,d.categoria)){ map[id].productos[d.nombre]=(map[id].productos[d.nombre]||0)+d.cantidad; } });
+    const now=this.maxDate()||new Date();
+    const arr=Object.values(map).map(r=>{
+      const rec= r.last? Math.round((now-r.last)/86400000):9999;
+      const ticket= r.freq? r.monetary/r.freq:0;
+      const top=(o)=>{ let bk="—",bv=-1; for(const k in o){ if(o[k]>bv){bv=o[k];bk=k;} } return bk; };
+      const mesesAct= (r.first&&r.last)? Math.max(1,Math.round((r.last-r.first)/2629800000)+1):1;
+      r.recency=rec; r.ticket=ticket; r.canalPrincipal=top(r.canales); r.centroPrincipal=top(r.centros);
+      r.vendedoraPrincipal=top(r.vendedoras); r.productoPrincipal=top(r.productos); r.mesesActivos=mesesAct;
+      r.clv=r.monetary; r.segmento=this.segmentar(r); return r;
+    });
+    return arr;
+  },
+  maxDate(){ let mx=null; this.comprobantes.forEach(c=>{ if(c.fecha&&(!mx||c.fecha>mx))mx=c.fecha; }); return mx; },
+  segmentar(r){ const c=this.config.rfm;
+    if(r.recency<=c.feiR && r.freq>=c.feiF && r.monetary>=c.feiM)return "FEI";
+    if(r.recency<=c.prospR && r.freq>=c.prospF)return "Prospecto FEI";
+    if(r.recency<=c.regR)return "Regulares";
+    if(r.recency<=c.segR)return "Seguimiento";
+    return "Reactivación"; },
+
+  /* ---- semáforo ---- */
+  semaforo(idKPI,value){
+    const k=this.kpiConfig.find(x=>x.idKPI===idKPI); if(!k||value==null||isNaN(value))return {cls:"gray",face:"⚪",txt:"N/D"};
+    const {limiteRojo:R,limiteAmarillo:A,limiteVerde:V,direccion:dir}=k;
+    let cls;
+    if(dir==="MAYOR_ES_MEJOR"){ cls= value>=V?"ok": value>=A?"warn":"bad"; }
+    else if(dir==="MENOR_ES_MEJOR"){ cls= value<=V?"ok": value<=A?"warn":"bad"; }
+    else { const d=Math.abs(value-k.meta); cls= value>=A&&value<=V?"ok": (value>=R)?"warn":"bad"; }
+    return {cls,face:cls==="ok"?"🙂":cls==="warn"?"😐":"☹️",txt:cls==="ok"?"En meta":cls==="warn"?"Atención":"Crítico"};
+  },
+
+  /* ---- meta lookup ---- */
+  metaFor(canal,linea,year,month){
+    return this.metas.filter(x=> (year?x.anio==year:true) && (month?x.mes==month:true) &&
+      (canal? x.canal===canal:true) && (linea? x.linea===linea:true) )
+      .reduce((s,x)=>s+x.meta,0);
+  },
+};
+</script>
+<script>
+/* ===================== UI INFRA ===================== */
+const TABS=[
+  {id:"cargar",label:"Cargar datos",ico:"⬆",grp:"datos"},
+  {id:"resumen",label:"Resumen ejecutivo",ico:"◆",grp:"analisis"},
+  {id:"digital",label:"Canales digitales",ico:"⌁",grp:"analisis"},
+  {id:"presencial",label:"Canales presenciales",ico:"⌂",grp:"analisis"},
+  {id:"centros",label:"Centros de ingresos",ico:"⊞",grp:"analisis"},
+  {id:"vendedoras",label:"Vendedoras",ico:"♀",grp:"analisis"},
+  {id:"masterclass",label:"Masterclass",ico:"✦",grp:"analisis"},
+  {id:"productos",label:"Productos y packs",ico:"❀",grp:"analisis"},
+  {id:"cumplimiento",label:"Cumplimiento",ico:"◎",grp:"analisis"},
+  {id:"rfm",label:"RFM & CLV",ico:"◈",grp:"clientes"},
+  {id:"clientes",label:"Clientes",ico:"☺",grp:"clientes"},
+  {id:"comparativo",label:"Comparativo mensual",ico:"▤",grp:"tiempo"},
+  {id:"timeline",label:"Línea de tiempo",ico:"∿",grp:"tiempo"},
+  {id:"marketing",label:"Marketing digital",ico:"➶",grp:"marketing"},
+  {id:"conciliaciones",label:"Conciliaciones",ico:"⇄",grp:"calidad"},
+  {id:"cargas",label:"Cargas & respaldo",ico:"⟲",grp:"sistema"},
+  {id:"config",label:"Configuración",ico:"⚙",grp:"sistema"},
+];
+const GRP={datos:"Datos",analisis:"Análisis comercial",clientes:"Clientes",tiempo:"Evolución",marketing:"Publicidad",calidad:"Calidad",sistema:"Sistema"};
+App.buildNav=function(){
+  const nav=$("#nav"); let html=""; let lastGrp=null;
+  TABS.forEach(t=>{ if(t.grp!==lastGrp){ html+=`<div class="lbl">${GRP[t.grp]}</div>`; lastGrp=t.grp; }
+    html+=`<button data-tab="${t.id}"><span class="ico">${t.ico}</span>${t.label}</button>`; });
+  nav.innerHTML=html;
+  $$("#nav button").forEach(b=>b.onclick=()=>this.go(b.dataset.tab));
+};
+App.go=function(id){
+  this.curTab=id; location.hash=id;
+  $$("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===id));
+  const t=TABS.find(x=>x.id===id)||TABS[1];
+  $("#pageTitle").textContent=t.label;
+  const subs={cargar:"Arrastra los Excel ERP, PrestaShop, metas y Meta Ads",
+    resumen:"Venta real cuadrada contra ERP · KPI primario sin IGV",
+    marketing:"Rendimiento Meta Ads · KPI operativos y conciliación de gasto",
+    conciliaciones:"Cruce ERP↔detalle y PrestaShop↔ERP con semáforos",
+    config:"Mapeo de canales, KPI, semáforos, metas y publicidad manual"};
+  $("#pageSub").textContent=subs[id]||"Decisiones comerciales con datos cuadrados";
+  this.render(id);
+  $("#content").scrollIntoView({block:"start"});
+};
+App.render=function(id){
+  const c=$("#content");
+  if(id!=="cargar"&&id!=="cargas"&&id!=="config"&&this.comprobantes.length===0){
+    c.innerHTML=this.emptyState(); return; }
+  const fn=this["tab_"+id]; c.innerHTML= fn? fn.call(this): "<div class='empty'>Pestaña en construcción.</div>";
+  if(this["after_"+id])this["after_"+id].call(this);
+};
+App.emptyState=function(){
+  return `<div class="card"><div class="empty"><div class="e-ic">❀</div>
+    <div class="e-t">Aún no hay datos cuadrados</div>
+    <div>Carga los comprobantes ERP, el detalle ERP, PrestaShop, metas y Meta Ads para activar el tablero.</div>
+    <div style="margin-top:16px"><button class="btn primary" onclick="App.go('cargar')">Cargar datos</button></div></div></div>`;
+};
+
+/* filter bar */
+App.filterBar=function(){
+  const cents=[...new Set(this.detalle.map(d=>d.centroIngresoERP).filter(Boolean))].sort();
+  const vends=[...new Set(this.detalle.map(d=>d.vendedor).filter(Boolean))].sort();
+  const cats=[...new Set(this.detalle.map(d=>d.categoria).filter(Boolean))].sort();
+  const years=[...new Set(this.comprobantes.map(c=>c.fecha&&c.fecha.getFullYear()).filter(Boolean))].sort();
+  const f=this.filters;
+  const opt=(arr,sel,extra="")=>`<option value="">${extra||"Todos"}</option>`+arr.map(v=>`<option ${nh(sel)==nh(v)?"selected":""}>${esc(v)}</option>`).join("");
+  return `<div id="filterbar" ${this._showFilters?"":"style='display:none'"}>
+    <div class="fg"><label>Año</label><select onchange="App.setF('y',this.value)"><option value="">Todos</option>${years.map(y=>`<option ${f.y==y?"selected":""}>${y}</option>`).join("")}</select></div>
+    <div class="fg"><label>Mes</label><select onchange="App.setF('m',this.value)"><option value="">Todos</option>${MESES.map((m,i)=>`<option value="${i+1}" ${f.m==i+1?"selected":""}>${m}</option>`).join("")}</select></div>
+    <div class="fg"><label>Desde</label><input type="date" value="${f.d1?f.d1.toISOString().slice(0,10):""}" onchange="App.setF('d1',this.value)"></div>
+    <div class="fg"><label>Hasta</label><input type="date" value="${f.d2?f.d2.toISOString().slice(0,10):""}" onchange="App.setF('d2',this.value)"></div>
+    <div class="fg"><label>Ámbito</label><select onchange="App.setF('ambito',this.value)">${opt(["Digital","Presencial","Otros"],f.ambito)}</select></div>
+    <div class="fg"><label>Canal</label><select onchange="App.setF('canal',this.value)">${opt(["WEB","WHATSAPP","INSTAGRAM","MESSENGER","FACEBOOK","TIKTOK","SHOWROOM","JOCKEY","DASSO","FERIA","RETAIL","OTRO","SIN ASIGNAR"],f.canal)}</select></div>
+    <div class="fg"><label>Centro ERP</label><select onchange="App.setF('centro',this.value)">${opt(cents,f.centro)}</select></div>
+    <div class="fg"><label>Vendedora</label><select onchange="App.setF('vendedor',this.value)">${opt(vends,f.vendedor)}</select></div>
+    <div class="fg"><label>Categoría</label><select onchange="App.setF('categoria',this.value)">${opt(cats,f.categoria)}</select></div>
+    <div class="fg"><label>Línea</label><select onchange="App.setF('linea',this.value)">${opt(["PRODUCTOS","MASTERCLASS"],f.linea)}</select></div>
+    <div class="fg"><label>&nbsp;</label><label class="chk"><input type="checkbox" ${f.excMC?"checked":""} onchange="App.setF('excMC',this.checked)">Excluir Masterclass</label></div>
+    <div class="fg"><label>&nbsp;</label><label class="chk"><input type="checkbox" ${f.excNC?"checked":""} onchange="App.setF('excNC',this.checked)">Excluir NC</label></div>
+    <div class="fg"><label>&nbsp;</label><label class="chk"><input type="checkbox" ${f.incAnulados?"checked":""} onchange="App.setF('incAnulados',this.checked)">Incluir anulados (auditoría)</label></div>
+    <div class="fg"><label>&nbsp;</label><button class="btn sm" onclick="App.clearF()">Limpiar</button></div>
+  </div>`;
+};
+App.setF=function(k,v){ if(k==="d1"||k==="d2")v=v?toDate(v):null; if(typeof v==="string"&&v==="")v=null; this.filters[k]=v; this.render(this.curTab); };
+App.clearF=function(){ this.filters={}; this.render(this.curTab); };
+App.bindGlobals=function(){
+  $("#btnFiltersToggle").onclick=()=>{ this._showFilters=!this._showFilters; const fb=$("#filterbar"); if(fb)fb.style.display=this._showFilters?"flex":"none"; };
+  $("#overlay").onclick=e=>{ if(e.target.id==="overlay")this.closeModal(); };
+  this.updateMeta();
+};
+App.updateMeta=function(){
+  const mx=this.maxDate();
+  $("#lastUpd").textContent= mx? "Datos hasta "+fmt.date(mx) : (this.comprobantes.length?"Datos cargados":"Sin datos cargados");
+};
+App.checkPersistence=async function(){
+  let ok=true;
+  if(location.protocol==="file:"){ ok=false; }
+  try{ await DB.put("config","__ping",Date.now()); }catch(e){ ok=false; }
+  $("#persistDot").className="dot"+(ok?" on":"");
+  $("#persistTxt").textContent= ok? "Persistencia activa (IndexedDB)" : "Persistencia limitada";
+  if(!ok && !this._warnedPersist){ this._warnedPersist=true; }
+};
+
+/* modal / toast */
+App.modal=function(title,body,footer){
+  $("#modal").innerHTML=`<div class="m-h"><h3>${title}</h3><div class="spacer"></div><button class="btn ghost sm" onclick="App.closeModal()">✕</button></div>
+    <div class="m-b">${body}</div>${footer?`<div class="m-f">${footer}</div>`:""}`;
+  $("#overlay").classList.add("show");
+};
+App.closeModal=function(){ $("#overlay").classList.remove("show"); };
+App.toast=function(msg,type=""){ const t=document.createElement("div"); t.className="toast "+type; t.textContent=msg;
+  $("#toasts").appendChild(t); setTimeout(()=>{ t.style.opacity="0"; t.style.transform="translateX(20px)"; setTimeout(()=>t.remove(),300); },3200); };
+
+/* ===================== EXCEL INGEST ===================== */
+App.handleFiles=async function(fileList){
+  this.pending=this.pending||[];
+  for(const file of fileList){
+    this.toast("Leyendo "+file.name+"…");
+    try{
+      const buf=await file.arrayBuffer();
+      const wb=XLSX.read(buf,{type:"array",cellDates:true});
+      // try each sheet, pick the one that classifies best
+      let best=null;
+      wb.SheetNames.forEach(sn=>{
+        const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null});
+        if(!rows.length)return;
+        const hr=detectHeaderRow(rows);
+        const headerCells=(rows[hr]||[]).map(x=>normTxt(x));
+        const cls=classifySource(headerCells);
+        if(!best||cls.conf>best.cls.conf){ best={sheet:sn,rows,hr,headerCells,cls}; }
+      });
+      if(!best||best.cls.conf<0.5){ this.toast("No se reconoció la fuente: "+file.name,"bad"); continue; }
+      const prepared=this.prepareIngest(file.name,best);
+      this.pending.push(prepared);
+    }catch(e){ console.error(e); this.toast("Error leyendo "+file.name,"bad"); }
+  }
+  if(this.pending.length)this.showIngestModal();
+};
+App.prepareIngest=function(fileName,best){
+  const {objects,header}=rowsToObjects(best.rows,best.hr);
+  const type=best.cls.type;
+  let records=[],store="",dateRange=[null,null],unknownCols=[],missing=[];
+  const need={comprobante:SIGN.comprobante,detalle:SIGN.detalle,prestashop:SIGN.prestashop,metaads:SIGN.metaads,metas:SIGN.metas}[type]||[];
+  const haveSet=new Set(header.map(nh)); need.forEach(k=>{ if(!haveSet.has(k))missing.push(k); });
+  if(type==="comprobante"){ store="rawComprobantesERP"; records=objects.map(parseComprobante); }
+  else if(type==="detalle"){ store="rawDetalleERP"; records=objects.map((o,i)=>parseDetalle(o,i)); }
+  else if(type==="prestashop"){ store="rawPrestaShop"; records=objects.map(parsePresta); }
+  else if(type==="metaads"){ store="rawMetaAds"; records=objects.map(parseMetaAds).filter(Boolean); }
+  else if(type==="metas"){ store="rawMetas"; records=parseMetasMatrix(best.rows,best.hr); }
+  const dates=records.map(r=>r.fecha||r.ini).filter(Boolean); if(dates.length){ dateRange=[new Date(Math.min(...dates)),new Date(Math.max(...dates))]; }
+  // dedup vs existing
+  const existing=new Set((this[ {rawComprobantesERP:"comprobantes",rawDetalleERP:"detalle",rawPrestaShop:"presta",rawMetaAds:"metaAds",rawMetas:"metas"}[store] ]||[]).map(x=>x._k));
+  let nuevos=0,dup=0; const seen=new Set();
+  records.forEach(r=>{ if(seen.has(r._k)){dup++;return;} seen.add(r._k); if(existing.has(r._k))dup++; else nuevos++; });
+  return {fileName,type,store,records,header,hr:best.hr,sheet:best.sheet,conf:best.cls.conf,
+    rowCount:records.length,nuevos,dup,dateRange,unknownCols,missing,hash:hashStr(fileName+records.length+(records[0]?records[0]._k:""))};
+};
+App.showIngestModal=function(){
+  const valOK=(p)=>this.ingestValidation(p);
+  const rows=this.pending.map((p,i)=>{
+    const v=valOK(p);
+    return `<tr>
+      <td><b>${esc(p.fileName)}</b><div class="muted" style="font-size:11px">hoja: ${esc(p.sheet)} · encab. fila ${p.hr+1}</div></td>
+      <td><span class="pill ${p.conf>=0.9?"ok":"warn"}">${SRC_LABEL[p.type]}</span><div class="muted" style="font-size:11px">conf ${(p.conf*100).toFixed(0)}%</div></td>
+      <td class="num">${fmt.int(p.rowCount)}</td>
+      <td class="num" style="color:var(--ok)">${fmt.int(p.nuevos)}</td>
+      <td class="num muted">${fmt.int(p.dup)}</td>
+      <td>${p.dateRange[0]?fmt.date(p.dateRange[0])+" → "+fmt.date(p.dateRange[1]):"—"}</td>
+      <td>${v.length?v.map(x=>`<div class="muted" style="font-size:11px;color:${x.bad?'var(--bad)':'var(--warn)'}">${x.bad?'⛔':'⚠'} ${esc(x.msg)}</div>`).join(""):'<span class="pill ok">OK</span>'}</td>
+    </tr>`;
+  }).join("");
+  const body=`<p style="margin-top:0;color:var(--ink-soft)">Revisa la detección antes de integrar. Los duplicados se actualizan por su llave documental; los nuevos se agregan.</p>
+    <div style="overflow:auto"><table class="dt"><thead><tr><th class="no-sort">Archivo</th><th class="no-sort">Fuente</th><th class="no-sort num">Filas</th><th class="no-sort num">Nuevos</th><th class="no-sort num">Duplic.</th><th class="no-sort">Rango fechas</th><th class="no-sort">Validación</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const footer=`<button class="btn ghost" onclick="App.pending=[];App.closeModal()">Cancelar</button>
+    <button class="btn primary" onclick="App.commitIngest()">Confirmar e integrar</button>`;
+  this.modal("Confirmar carga de "+this.pending.length+" archivo(s)",body,footer);
+};
+App.ingestValidation=function(p){
+  const out=[]; if(p.missing.length)out.push({bad:true,msg:"Faltan columnas: "+p.missing.slice(0,3).join(", ")});
+  // initial known checks
+  if(p.type==="metaads"){ const g=p.records.reduce((s,r)=>s+r.gasto,0); if(Math.abs(g-71358.63)>5) out.push({msg:"Gasto S/ "+g.toFixed(2)+" (esperado ~71,358.63)"}); if(p.records.length!==42)out.push({msg:p.records.length+" campañas (esperado 42)"}); }
+  if(p.type==="comprobante" && p.records.length<100)out.push({msg:"Muy pocas filas para comprobantes"});
+  if(!p.dateRange[0])out.push({msg:"No se detectaron fechas válidas"});
+  return out;
+};
+App.commitIngest=async function(){
+  this.closeModal();
+  for(const p of this.pending){
+    const stateKey={rawComprobantesERP:"comprobantes",rawDetalleERP:"detalle",rawPrestaShop:"presta",rawMetaAds:"metaAds",rawMetas:"metas"}[p.store];
+    let arr=this[stateKey]; const idx={}; arr.forEach((x,i)=>idx[x._k]=i);
+    p.records.forEach(r=>{ if(idx[r._k]!=null)arr[idx[r._k]]=r; else { arr.push(r); idx[r._k]=arr.length-1; } });
+    await this.saveStore(p.store,arr);
+    const carga={_k:uid(),fecha:Date.now(),archivo:p.fileName,tipo:p.type,hash:p.hash,nuevos:p.nuevos,
+      actualizados:p.dup,ignorados:0,errores:p.missing.length,filas:p.rowCount,esquema:DB_VER};
+    this.cargas.push(carga); await DB.put("cargas",carga._k,carga);
+    this.auditLog.push({_k:uid(),t:Date.now(),ev:"carga",detalle:p.fileName+" ("+p.type+") +"+p.nuevos}); 
+  }
+  await this.saveStore("auditLog",this.auditLog);
+  this.pending=[];
+  this.rebuild(); this.updateMeta(); this.checkPersistence();
+  this.toast("Datos integrados y cuadrados","ok");
+  this.go("resumen");
+};
+
+/* ===================== TABLE / CHART HELPERS ===================== */
+App._tblState={};
+App.table=function(id,cols,data,opts={}){
+  // cols: [{k,label,num,fmt,html,sort}]  data: array of objects
+  const st=this._tblState[id]||(this._tblState[id]={sort:opts.sort||null,dir:opts.dir||-1,page:0,per:opts.per||25,q:""});
+  let rows=data.slice();
+  if(st.q){ const q=nh(st.q); rows=rows.filter(r=>cols.some(c=>nh(r[c.k]).includes(q))); }
+  if(st.sort){ const c=cols.find(x=>x.k===st.sort); rows.sort((a,b)=>{ let va=a[st.sort],vb=b[st.sort]; if(c&&c.num){va=+va||0;vb=+vb||0;return (va-vb)*st.dir;} return String(va||"").localeCompare(String(vb||""))*st.dir; }); }
+  const total=rows.length, pages=Math.max(1,Math.ceil(total/st.per));
+  if(st.page>=pages)st.page=pages-1; const start=st.page*st.per; const view=rows.slice(start,start+st.per);
+  const head=cols.map(c=>`<th class="${c.num?'num':''}${c.sort===false?' no-sort':''}" ${c.sort===false?"":`onclick="App.sortTbl('${id}','${c.k}')"`}>${c.label}${c.sort===false?"":` <span class="ar">${st.sort===c.k?(st.dir>0?'▲':'▼'):'↕'}</span>`}</th>`).join("");
+  const body=view.length? view.map(r=>`<tr>${cols.map(c=>{ let v=c.html?c.html(r):(c.fmt?c.fmt(r[c.k],r):esc(r[c.k]==null?"":r[c.k])); return `<td class="${c.num?'num':''}">${v}</td>`; }).join("")}</tr>`).join("")
+    : `<tr><td colspan="${cols.length}" class="muted" style="text-align:center;padding:24px">Sin registros</td></tr>`;
+  const tools=`<div class="tbl-tools">
+      ${opts.search!==false?`<input type="text" placeholder="Buscar…" value="${esc(st.q)}" oninput="App.searchTbl('${id}',this.value)" style="width:220px">`:""}
+      <span class="muted">${fmt.int(total)} registros</span>
+      <div class="grow"></div>
+      ${opts.csv!==false?`<button class="btn sm" onclick="App.exportTbl('${id}')">⬇ CSV</button>`:""}
+    </div>`;
+  const pager=pages>1?`<div class="pager">
+      <button ${st.page<=0?"disabled":""} onclick="App.pageTbl('${id}',-1)">‹</button>
+      <span>Página ${st.page+1} de ${pages}</span>
+      <button ${st.page>=pages-1?"disabled":""} onclick="App.pageTbl('${id}',1)">›</button></div>`:"";
+  this._tblCache=this._tblCache||{}; this._tblCache[id]={cols,rows};
+  return `<div data-tbl="${id}">${tools}<div style="overflow:auto"><table class="dt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>${pager}</div>`;
+};
+App.sortTbl=function(id,k){ const st=this._tblState[id]; if(st.sort===k)st.dir*=-1; else {st.sort=k;st.dir=-1;} this.render(this.curTab); };
+App.searchTbl=debounce(function(id,v){ const st=App._tblState[id]; st.q=v; st.page=0; App.render(App.curTab); const inp=$(`[data-tbl="${id}"] input[type=text]`); },250);
+App.pageTbl=function(id,d){ this._tblState[id].page+=d; this.render(this.curTab); };
+App.exportTbl=function(id){ const c=this._tblCache[id]; if(!c)return; const cols=c.cols, rows=c.rows;
+  const csv=[cols.map(x=>'"'+x.label+'"').join(",")].concat(rows.map(r=>cols.map(col=>{ let v=col.csv?col.csv(r):(col.html&&!col.k?"":r[col.k]); v=v==null?"":String(v).replace(/<[^>]+>/g,"").replace(/"/g,'""'); return '"'+v+'"'; }).join(","))).join("\n");
+  this.downloadFile(id+".csv","\ufeff"+csv,"text/csv"); };
+App.downloadFile=function(name,content,mime){ const blob= content instanceof Blob?content:new Blob([content],{type:mime||"application/octet-stream"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); };
+
+App.chart=function(canvasId,cfg){
+  const el=document.getElementById(canvasId); if(!el)return;
+  if(this._charts[canvasId])this._charts[canvasId].destroy();
+  Chart.defaults.font.family="DM Sans"; Chart.defaults.color="#6b5460"; Chart.defaults.font.size=11.5;
+  this._charts[canvasId]=new Chart(el,cfg);
+};
+App.palette=["#c25b7e","#5e3650","#e0a4b8","#9d3f60","#caa27e","#7d5e93","#d98a4f","#a8c0a0","#b8889b","#86566e"];
+</script>
+<script>
+/* kpi card helper */
+App.kpiCard=function(o){ // {lbl,val,sub,src,sem,tip,delta}
+  const semHtml=o.sem?`<span class="sem ${o.sem}"></span>`:"";
+  const srcHtml=o.src?`<span class="src ${o.src}">${o.src==="erp"?"ERP":o.src==="man"?"Manual":o.src==="meta"?"Meta":"Deriv."}</span>`:"";
+  const tip=o.tip?` title="${esc(o.tip)}"`:"";
+  return `<div class="card kpi"${tip}>${srcHtml}<div class="k-lbl">${semHtml}${esc(o.lbl)}</div>
+    <div class="k-val">${o.val}</div>${o.sub?`<div class="k-sub">${o.sub}</div>`:""}</div>`;
+};
+App.deltaHtml=function(cur,prev){ if(prev==null||!isFinite(prev)||prev===0)return ""; const d=(cur-prev)/Math.abs(prev)*100;
+  const cls=d>0.5?"up":d<-0.5?"down":"flat"; const ar=d>0.5?"▲":d<-0.5?"▼":"▬"; return `<span class="delta ${cls}">${ar} ${fmt.pct(Math.abs(d))}</span>`; };
+
+/* ---------- CARGAR ---------- */
+App.tab_cargar=function(){
+  const counts=[["Comprobantes ERP",this.comprobantes.length,"verdad financiera"],
+    ["Detalle ERP",this.detalle.length,"productos y categorías"],
+    ["PrestaShop",this.presta.length,"enriquecimiento ecommerce"],
+    ["Meta Ads",this.metaAds.length,"inversión publicitaria"],
+    ["Metas",this.metas.length,"objetivos comerciales"]];
+  return `<div class="banner"><div>⚠</div><div><b>Usa este tablero desde el enlace publicado en GitHub Pages.</b> La persistencia IndexedDB puede no funcionar al abrir el archivo directamente (file://) o desde una vista previa.</div></div>
+  <div class="card"><div class="drop" id="drop">
+    <div class="big">Arrastra tus archivos Excel aquí</div>
+    <div class="small">Comprobantes ERP · Detalle ERP · PrestaShop · Metas · Meta Ads — la fuente se detecta automáticamente por la firma de columnas.</div>
+    <div style="margin-top:14px"><button class="btn primary" onclick="document.getElementById('fileInput').click()">Seleccionar archivos</button></div>
+    <input type="file" id="fileInput" multiple accept=".xlsx,.xls" class="hidden">
+  </div></div>
+  <div class="sec-h"><h2>Estado de datos cargados</h2></div>
+  <div class="grid kpis">${counts.map(c=>this.kpiCard({lbl:c[0],val:fmt.int(c[1]),sub:c[2],src:c[0].includes("Meta")?"meta":c[0].includes("Presta")?"der":"erp"})).join("")}</div>
+  <div class="note">Decisiones de modelo aplicadas: venta neta principal solo desde comprobantes ERP válidos · PrestaShop sin comprobante se reporta como alerta (no suma) · productos y categorías priorizan el detalle ERP · Masterclass es línea transversal por categoría MASTER · centros ERP se conservan + canal normalizado editable.</div>`;
+};
+App.after_cargar=function(){
+  const drop=$("#drop"), inp=$("#fileInput");
+  if(!drop)return;
+  inp.onchange=e=>{ this.handleFiles(e.target.files); inp.value=""; };
+  ["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("drag");}));
+  ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("drag");}));
+  drop.addEventListener("drop",e=>{ this.handleFiles(e.dataTransfer.files); });
+  drop.addEventListener("click",e=>{ if(e.target.tagName!=="BUTTON")inp.click(); });
+};
+
+/* ---------- RESUMEN ---------- */
+App.tab_resumen=function(){
+  const s=this.summary();
+  // previous period delta (same filters but prior month if month selected)
+  const recon=this.model.recon;
+  const gastoMeta=this.metaAds.reduce((a,r)=>a+r.gasto,0);
+  const gastoWeb=this.metaAds.filter(r=>r.objetivo==="VENTA_WEB").reduce((a,r)=>a+r.gasto,0);
+  const gastoMsg=this.metaAds.filter(r=>r.objetivo==="MENSAJES").reduce((a,r)=>a+r.gasto,0);
+  const resMsg=this.metaAds.filter(r=>r.objetivo==="MENSAJES").reduce((a,r)=>a+r.resultados,0);
+  const ventaWeb=this.canalSales("WEB"), ventaWsp=this.canalSales("WHATSAPP");
+  const pedidosWeb=this.canalOrders("WEB");
+  const mer= gastoMeta? s.dig/gastoMeta : null;
+  const roasWeb= gastoWeb? ventaWeb/gastoWeb : null;
+  const cpaWeb= pedidosWeb? gastoWeb/pedidosWeb : null;
+  const cpm= resMsg? gastoMsg/resMsg : null;
+  const ratioGasto= s.dig? gastoMeta/s.dig*100 : null;
+  const metaMonth=this.totalMetaActual();
+  const cumpl= metaMonth? s.netSin/metaMonth*100 : null;
+  const metaMC=this.metaFor("CUPO MASTERCLASS","MASTERCLASS",this.filters.y||null,this.filters.m||null);
+  const cumplMC= metaMC? s.ventaMC/metaMC*100:null;
+  const alerts=this.criticalAlerts();
+  const sem=(id,v)=>this.semaforo(id,v).cls;
+  const k=this.kpiCard.bind(this);
+  return this.filterBar()+`
+  <div class="grid kpis">
+    ${k({lbl:"Venta neta (sin IGV)",val:fmt.money(s.netSin),sub:"Comprobantes ERP válidos",src:"erp",tip:"Suma de SubTotal de comprobantes no anulados; NC (07) restan."})}
+    ${k({lbl:"Venta con IGV",val:fmt.money(s.netCon),sub:`IGV ×${IGV_FACTOR}`,src:"erp"})}
+    ${k({lbl:"Pedidos",val:fmt.int(s.pedidos),sub:`${fmt.int(s.clientes)} clientes`,src:"erp"})}
+    ${k({lbl:"Ticket promedio",val:fmt.money(s.ticket),sub:"sin IGV / pedido",src:"der"})}
+    ${k({lbl:"Unidades",val:fmt.int(s.unidades),sub:"productos cosméticos",src:"erp"})}
+    ${k({lbl:"Operaciones gratuitas",val:fmt.money(s.grat),sub:"no suma a venta neta",src:"erp"})}
+    ${k({lbl:"Notas de crédito",val:fmt.money(s.nc),sub:`${fmt.int(s.ncCnt)} documentos`,src:"erp"})}
+  </div>
+  <div class="sec-h"><h2>Mix comercial y cumplimiento</h2></div>
+  <div class="grid kpis">
+    ${k({lbl:"Venta digital",val:fmt.money(s.dig),sub:`${fmt.pct(s.mixDig)} del mix`,src:"erp"})}
+    ${k({lbl:"Venta presencial",val:fmt.money(s.pres),sub:`${fmt.pct(100-s.mixDig)} del mix`,src:"erp"})}
+    ${k({lbl:"Cumplimiento comercial",val:cumpl!=null?fmt.pct(cumpl):"N/D",sub:metaMonth?`meta ${fmt.money(metaMonth)}`:"sin meta para el filtro",src:"der",sem:sem("cumplimiento",cumpl)})}
+    ${k({lbl:"Venta Masterclass",val:fmt.money(s.ventaMC),sub:`${fmt.int(s.cuposMC)} cupos · ${fmt.int(s.mcBuyers)} compradores`,src:"erp"})}
+    ${k({lbl:"Cumplimiento Masterclass",val:cumplMC!=null?fmt.pct(cumplMC):"N/D",sub:metaMC?`meta ${fmt.money(metaMC)}`:"sin meta",src:"der",sem:sem("cumplimiento",cumplMC)})}
+  </div>
+  <div class="sec-h"><h2>Publicidad y conciliación</h2><span class="hint">KPI operativos / blended — no atribución individual de Meta</span></div>
+  <div class="grid kpis">
+    ${k({lbl:"Gasto Meta",val:fmt.money(gastoMeta),sub:"todas las campañas",src:"meta"})}
+    ${k({lbl:"MER",val:fmt.x(mer),sub:"venta digital / gasto Meta",src:"der",sem:sem("mer",mer),tip:"MER = venta neta digital sin IGV / gasto Meta total"})}
+    ${k({lbl:"ROAS operativo Web",val:fmt.x(roasWeb),sub:"venta web / gasto venta web",src:"der",sem:sem("roas_web",roasWeb)})}
+    ${k({lbl:"CPA operativo Web",val:cpaWeb!=null?fmt.money(cpaWeb):"N/D",sub:"gasto web / pedidos web",src:"der",sem:sem("cpa_web",cpaWeb)})}
+    ${k({lbl:"Costo por mensaje",val:cpm!=null?fmt.money2(cpm):"N/D",sub:"gasto / resultados mensajes",src:"der"})}
+    ${k({lbl:"Gasto sobre ventas",val:ratioGasto!=null?fmt.pct(ratioGasto):"N/D",sub:"ratio gasto Meta",src:"der",sem:sem("ratio_gasto",ratioGasto)})}
+    ${k({lbl:"Tasa de conciliación",val:fmt.pct(recon.tasa),sub:`${fmt.int(recon.matched.length)}/${fmt.int(recon.totalOrders)} pedidos web`,src:"der",sem:sem("concil",recon.tasa)})}
+    ${k({lbl:"Alertas críticas",val:fmt.int(alerts.length),sub:alerts.length?"requieren revisión":"todo en orden",src:"der",sem:alerts.length>2?"bad":alerts.length?"warn":"ok"})}
+  </div>
+  ${alerts.length?`<div class="note warn"><b>Alertas:</b> ${alerts.map(a=>esc(a)).join(" · ")}</div>`:`<div class="note ok">Sin alertas críticas para el filtro actual.</div>`}
+  <div class="two" style="margin-top:18px">
+    <div class="card chart-card"><h3>Venta mensual sin IGV</h3><div class="ch-sub">Comprobantes ERP válidos</div><div class="chwrap"><canvas id="ch_resumen_trend"></canvas></div></div>
+    <div class="card chart-card"><h3>Mix por canal normalizado</h3><div class="ch-sub">Participación sin IGV</div><div class="chwrap"><canvas id="ch_resumen_canal"></canvas></div></div>
+  </div>`;
+};
+App.after_resumen=function(){
+  const byYm=this.salesByYm(this.filteredComprobantes().filter(c=>!c.anulado));
+  const labels=Object.keys(byYm).sort();
+  this.chart("ch_resumen_trend",{type:"line",data:{labels,datasets:[{label:"Venta sin IGV",data:labels.map(l=>byYm[l]),borderColor:this.palette[0],backgroundColor:"rgba(194,91,126,.12)",fill:true,tension:.3,pointRadius:2}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>"S/ "+(v/1000).toFixed(0)+"k"}}},maintainAspectRatio:false}});
+  const byCanal=this.salesByCanal(this.filteredComprobantes().filter(c=>!c.anulado));
+  const cl=Object.entries(byCanal).sort((a,b)=>b[1]-a[1]);
+  this.chart("ch_resumen_canal",{type:"doughnut",data:{labels:cl.map(x=>x[0]),datasets:[{data:cl.map(x=>x[1]),backgroundColor:this.palette,borderWidth:2,borderColor:"#fff"}]},
+    options:{plugins:{legend:{position:"right",labels:{boxWidth:12,padding:8,font:{size:11}}}},maintainAspectRatio:false}});
+};
+
+/* aggregation helpers */
+App.salesByYm=function(comp){ const o={}; comp.forEach(c=>{ if(!c.ym)return; o[c.ym]=(o[c.ym]||0)+c.montoSinIGV; }); return o; };
+App.salesByCanal=function(comp){ const o={}; comp.forEach(c=>{ o[c._canal]=(o[c._canal]||0)+c.montoSinIGV; }); return o; };
+App.canalSales=function(canal){ return this.filteredComprobantes().filter(c=>!c.anulado&&c._canal===canal).reduce((s,c)=>s+c.montoSinIGV,0); };
+App.canalOrders=function(canal){ return this.filteredComprobantes().filter(c=>!c.anulado&&!c.esNC&&c._canal===canal).length; };
+App.totalMetaActual=function(){ const y=this.filters.y, m=this.filters.m;
+  return this.metas.filter(x=>x.linea!=="MASTERCLASS"&&(y?x.anio==y:true)&&(m?x.mes==m:true)).reduce((s,x)=>s+x.meta,0); };
+App.criticalAlerts=function(){
+  const a=[]; const r=this.model.recon;
+  if(r.noComp.length)a.push(`${fmt.int(r.noComp.length)} pedidos PrestaShop sin comprobante (${fmt.money(r.ventaPotencialPrestaSinComp)} sin IGV)`);
+  const noCat=this.detalle.filter(d=>!d.anulado&&!d.categoria).length; if(noCat)a.push(`${fmt.int(noCat)} líneas sin categoría`);
+  const noClass=this.comprobantes.filter(c=>!c.anulado&&!c._known).length; if(noClass>50)a.push(`${fmt.int(noClass)} comprobantes en centros sin clasificar`);
+  const sinMeta=!this.metas.length; if(sinMeta)a.push("No hay metas cargadas");
+  return a;
+};
+
+/* ---------- CANALES DIGITALES / PRESENCIALES ---------- */
+App.canalTab=function(ambito){
+  const comp=this.filteredComprobantes().filter(c=>!c.anulado&&c._ambito===ambito);
+  const total=comp.reduce((s,c)=>s+c.montoSinIGV,0);
+  const byCanal={}; comp.forEach(c=>{ const x=byCanal[c._canal]||(byCanal[c._canal]={canal:c._canal,venta:0,pedidos:0,cli:new Set()});
+    x.venta+=c.montoSinIGV; if(!c.esNC)x.pedidos++; const id=this.clienteId(c); if(id)x.cli.add(id); });
+  const rows=Object.values(byCanal).map(x=>({canal:x.canal,venta:x.venta,pedidos:x.pedidos,clientes:x.cli.size,
+    ticket:x.pedidos?x.venta/x.pedidos:0,mix:total?x.venta/total*100:0})).sort((a,b)=>b.venta-a.venta);
+  const cardId=ambito==="Digital"?"dig":"pres";
+  const cols=[{k:"canal",label:"Canal"},{k:"venta",label:"Venta sin IGV",num:true,fmt:v=>fmt.money(v)},
+    {k:"pedidos",label:"Pedidos",num:true,fmt:v=>fmt.int(v)},{k:"clientes",label:"Clientes",num:true,fmt:v=>fmt.int(v)},
+    {k:"ticket",label:"Ticket",num:true,fmt:v=>fmt.money(v)},
+    {k:"mix",label:"Mix",num:true,html:r=>`<div style="display:flex;align-items:center;gap:7px;justify-content:flex-end"><div class="bar-meter" style="width:60px"><i style="width:${Math.min(100,r.mix)}%;background:${this.palette[0]}"></i></div>${fmt.pct(r.mix)}</div>`}];
+  return this.filterBar()+`
+  <div class="grid kpis">
+    ${this.kpiCard({lbl:"Venta "+ambito.toLowerCase(),val:fmt.money(total),sub:`${rows.length} canales`,src:"erp"})}
+    ${this.kpiCard({lbl:"Pedidos",val:fmt.int(rows.reduce((s,r)=>s+r.pedidos,0)),src:"erp"})}
+    ${this.kpiCard({lbl:"Canal líder",val:rows[0]?esc(rows[0].canal):"—",sub:rows[0]?fmt.money(rows[0].venta):"",src:"der"})}
+  </div>
+  <div class="two" style="margin-top:16px">
+    <div class="card chart-card"><h3>Venta por canal</h3><div class="chwrap sm"><canvas id="ch_${cardId}_bar"></canvas></div></div>
+    <div class="card chart-card"><h3>Evolución mensual</h3><div class="chwrap sm"><canvas id="ch_${cardId}_trend"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3 style="margin-bottom:10px">Detalle por canal</h3>${this.table("tbl_"+cardId,cols,rows,{sort:"venta"})}</div>`;
+};
+App.tab_digital=function(){ return this.canalTab("Digital"); };
+App.tab_presencial=function(){ return this.canalTab("Presencial"); };
+App.afterCanal=function(ambito,cardId){
+  const comp=this.filteredComprobantes().filter(c=>!c.anulado&&c._ambito===ambito);
+  const byCanal=this.salesByCanal(comp); const cl=Object.entries(byCanal).sort((a,b)=>b[1]-a[1]);
+  this.chart("ch_"+cardId+"_bar",{type:"bar",data:{labels:cl.map(x=>x[0]),datasets:[{data:cl.map(x=>x[1]),backgroundColor:this.palette[0]}]},
+    options:{indexAxis:"y",plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>"S/ "+(v/1000).toFixed(0)+"k"}}},maintainAspectRatio:false}});
+  const yms=[...new Set(comp.map(c=>c.ym).filter(Boolean))].sort();
+  const canales=cl.slice(0,5).map(x=>x[0]);
+  const ds=canales.map((cn,i)=>({label:cn,data:yms.map(y=>comp.filter(c=>c.ym===y&&c._canal===cn).reduce((s,c)=>s+c.montoSinIGV,0)),borderColor:this.palette[i],backgroundColor:this.palette[i],tension:.3,pointRadius:1}));
+  this.chart("ch_"+cardId+"_trend",{type:"line",data:{labels:yms,datasets:ds},options:{plugins:{legend:{position:"bottom",labels:{boxWidth:11,font:{size:10}}}},scales:{y:{ticks:{callback:v=>"S/ "+(v/1000).toFixed(0)+"k"}}},maintainAspectRatio:false}});
+};
+App.after_digital=function(){ this.afterCanal("Digital","dig"); };
+App.after_presencial=function(){ this.afterCanal("Presencial","pres"); };
+
+/* ---------- CENTROS DE INGRESOS ---------- */
+App.tab_centros=function(){
+  const comp=this.filteredComprobantes().filter(c=>!c.anulado);
+  const by={}; comp.forEach(c=>{ const key=c.centroIngresoERP||"(vacío)"; const x=by[key]||(by[key]={centro:key,venta:0,pedidos:0});
+    x.venta+=c.montoSinIGV; if(!c.esNC)x.pedidos++; });
+  const rows=Object.values(by).map(x=>{ const cl=this.canalLookup(x.centro==="(vacío)"?"":x.centro);
+    return {...x,canal:cl.canal,ambito:cl.ambito,known:cl.known}; }).sort((a,b)=>b.venta-a.venta);
+  const cols=[{k:"centro",label:"Centro ERP (original)"},
+    {k:"ambito",label:"Ámbito"},{k:"canal",label:"Canal normalizado",html:r=>r.known?esc(r.canal):`<span class="pill warn">${esc(r.canal)}</span>`},
+    {k:"venta",label:"Venta sin IGV",num:true,fmt:v=>fmt.money(v)},{k:"pedidos",label:"Pedidos",num:true,fmt:v=>fmt.int(v)}];
+  const sinClasif=rows.filter(r=>!r.known).length;
+  return this.filterBar()+`
+  <div class="grid kpis">
+    ${this.kpiCard({lbl:"Centros distintos",val:fmt.int(rows.length),src:"erp"})}
+    ${this.kpiCard({lbl:"Sin clasificar",val:fmt.int(sinClasif),sub:"editar en Configuración",src:"der",sem:sinClasif?"warn":"ok"})}
+    ${this.kpiCard({lbl:"Venta total",val:fmt.money(rows.reduce((s,r)=>s+r.venta,0)),src:"erp"})}
+  </div>
+  <div class="note">El valor original del ERP nunca se sobrescribe; el canal y ámbito provienen del mapeo editable en Configuración. Los marcados en ámbar requieren clasificación.</div>
+  <div class="card" style="margin-top:8px">${this.table("tbl_centros",cols,rows,{sort:"venta"})}</div>`;
+};
+
+/* ---------- VENDEDORAS ---------- */
+App.tab_vendedoras=function(){
+  const comp=this.filteredComprobantes().filter(c=>!c.anulado);
+  const by={}; comp.forEach(c=>{ const k=c.vendedor||"(sin asignar)"; const x=by[k]||(by[k]={vendedora:k,venta:0,pedidos:0,cli:new Set()});
+    x.venta+=c.montoSinIGV; if(!c.esNC)x.pedidos++; const id=this.clienteId(c); if(id)x.cli.add(id); });
+  const rows=Object.values(by).map(x=>({vendedora:x.vendedora,venta:x.venta,pedidos:x.pedidos,clientes:x.cli.size,ticket:x.pedidos?x.venta/x.pedidos:0})).sort((a,b)=>b.venta-a.venta);
+  const cols=[{k:"vendedora",label:"Vendedora / canal"},{k:"venta",label:"Venta sin IGV",num:true,fmt:v=>fmt.money(v)},
+    {k:"pedidos",label:"Pedidos",num:true,fmt:v=>fmt.int(v)},{k:"clientes",label:"Clientes",num:true,fmt:v=>fmt.int(v)},{k:"ticket",label:"Ticket",num:true,fmt:v=>fmt.money(v)}];
+  return this.filterBar()+`
+  <div class="note">"LB Venta Web" es un canal automatizado, no una persona. Vendedoras nominales: Mercedes García, Magali Palomino, Liz Rojas.</div>
+  <div class="two">
+    <div class="card chart-card"><h3>Ranking por venta</h3><div class="chwrap"><canvas id="ch_vend"></canvas></div></div>
+    <div class="card"><h3 style="margin-bottom:10px">Detalle</h3>${this.table("tbl_vend",cols,rows,{sort:"venta",per:15})}</div>
+  </div>`;
+};
+App.after_vendedoras=function(){
+  const comp=this.filteredComprobantes().filter(c=>!c.anulado);
+  const by={}; comp.forEach(c=>{ const k=c.vendedor||"(sin asignar)"; by[k]=(by[k]||0)+c.montoSinIGV; });
+  const cl=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  this.chart("ch_vend",{type:"bar",data:{labels:cl.map(x=>x[0]),datasets:[{data:cl.map(x=>x[1]),backgroundColor:this.palette[1]}]},
+    options:{indexAxis:"y",plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>"S/ "+(v/1000).toFixed(0)+"k"}}},maintainAspectRatio:false}});
+};
+
+/* ---------- MASTERCLASS ---------- */
+App.tab_masterclass=function(){
+  let det=this.filteredDetalle().filter(d=>!d.anulado&&d._mc);
+  const byYm={}; det.forEach(d=>{ const x=byYm[d.ym]||(byYm[d.ym]={ym:d.ym,cupos:0,sin:0,con:0,buyers:new Set()});
+    x.cupos+=d.cantidad; x.sin+=d.valorVtaTot; x.con+=d.precioVtaTot; const id=this.clienteIdDet(d); if(id)x.buyers.add(id); });
+  const yms=Object.keys(byYm).sort();
+  const rows=yms.map(y=>{ const x=byYm[y]; const meta=this.metaFor("CUPO MASTERCLASS","MASTERCLASS",y.slice(0,4),+y.slice(5,7));
+    return {ym:y,cupos:x.cupos,sin:x.sin,con:x.con,buyers:x.buyers.size,ticket:x.buyers.size?x.sin/x.buyers.size:0,
+      cuposPorPedido:x.buyers.size?x.cupos/x.buyers.size:0,meta,cumpl:meta?x.sin/meta*100:null}; });
+  const totSin=det.reduce((s,d)=>s+d.valorVtaTot,0), totCupos=det.reduce((s,d)=>s+d.cantidad,0);
+  // ranking masterclass products
+  const byProd={}; det.forEach(d=>{ const k=d.nombre||d.codigoInt; byProd[k]=(byProd[k]||0)+d.valorVtaTot; });
+  const prodRows=Object.entries(byProd).map(([nombre,venta])=>({nombre,venta})).sort((a,b)=>b.venta-a.venta);
+  const cols=[{k:"ym",label:"Mes"},{k:"cupos",label:"Cupos",num:true,fmt:v=>fmt.int(v)},
+    {k:"sin",label:"Venta sin IGV",num:true,fmt:v=>fmt.money(v)},{k:"con",label:"Venta con IGV",num:true,fmt:v=>fmt.money(v)},
+    {k:"buyers",label:"Compradores",num:true,fmt:v=>fmt.int(v)},{k:"ticket",label:"Ticket",num:true,fmt:v=>fmt.money(v)},
+    {k:"cuposPorPedido",label:"Cupos/pedido",num:true,fmt:v=>fmt.dec(v,1)},
+    {k:"meta",label:"Meta",num:true,fmt:v=>v?fmt.money(v):"—"},
+    {k:"cumpl",label:"Cumpl.",num:true,html:r=>r.cumpl==null?"—":`<span class="pill ${this.semaforo('cumplimiento',r.cumpl).cls}">${fmt.pct(r.cumpl)}</span>`}];
+  return this.filterBar()+`
+  <div class="note">Masterclass es una <b>línea transversal</b> (categoría MASTER / SKU MASTC), no un centro de ingresos. Se mide como herramienta de adquisición y comunidad: cupos y monto se reportan por separado y se excluyen del ranking cosmético.</div>
+  <div class="grid kpis">
+    ${this.kpiCard({lbl:"Venta Masterclass sin IGV",val:fmt.money(totSin),src:"erp"})}
+    ${this.kpiCard({lbl:"Cupos vendidos",val:fmt.int(totCupos),src:"erp"})}
+    ${this.kpiCard({lbl:"Compradores",val:fmt.int(new Set(det.map(d=>this.clienteIdDet(d)).filter(Boolean)).size),src:"der"})}
+    ${this.kpiCard({lbl:"Ticket promedio",val:fmt.money(totSin/Math.max(1,new Set(det.map(d=>this.clienteIdDet(d)).filter(Boolean)).size)),src:"der"})}
+  </div>
+  <div class="two" style="margin-top:16px">
+    <div class="card chart-card"><h3>Cupos y venta por mes</h3><div class="chwrap sm"><canvas id="ch_mc"></canvas></div></div>
+    <div class="card"><h3 style="margin-bottom:10px">Ranking Masterclass</h3>${this.table("tbl_mc_prod",[{k:"nombre",label:"Producto"},{k:"venta",label:"Venta sin IGV",num:true,fmt:v=>fmt.money(v)}],prodRows,{sort:"venta",per:10,search:false})}</div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3 style="margin-bottom:10px">Detalle mensual y cumplimiento</h3>${this.table("tbl_mc",cols,rows,{sort:"ym",dir:1,search:false})}</div>`;
+};
+App.after_masterclass=function(){
+  let det=this.filteredDetalle().filter(d=>!d.anulado&&d._mc);
+  const byYm={}; det.forEach(d=>{ const x=byYm[d.ym]||(byYm[d.ym]={cupos:0,sin:0}); x.cupos+=d.cantidad; x.sin+=d.valorVtaTot; });
+  const yms=Object.keys(byYm).sort();
+  this.chart("ch_mc",{data:{labels:yms,datasets:[
+    {type:"bar",label:"Venta sin IGV",data:yms.map(y=>byYm[y].sin),backgroundColor:this.palette[0],yAxisID:"y"},
+    {type:"line",label:"Cupos",data:yms.map(y=>byYm[y].cupos),borderColor:this.palette[1],backgroundColor:this.palette[1],yAxisID:"y1",tension:.3}]},
+    options:{plugins:{legend:{position:"bottom",labels:{boxWidth:11,font:{size:10}}}},scales:{y:{position:"left",ticks:{callback:v=>"S/ "+(v/1000).toFixed(0)+"k"}},y1:{position:"right",grid:{drawOnChartArea:false}}},maintainAspectRatio:false}});
+};
+
+/* ---------- PRODUCTOS Y PACKS ---------- */
+App.tab_productos=function(){
+  const sub=this._prodView||"productos";
+  const tabs=`<div class="tabsub">
+    ${["productos","packs","componentes","categorias"].map(v=>`<button class="${sub===v?"on":""}" onclick="App._prodView='${v}';App.render('productos')">${{productos:"Productos cosméticos",packs:"Packs",componentes:"Componentes",categorias:"Categorías"}[v]}</button>`).join("")}
+  </div>`;
+  let body="";
+  if(sub==="productos"||sub==="categorias"){
+    let det=this.filteredDetalle().filter(d=>!d.anulado&&!d._mc&&!this.isExcludedProduct(d.nombre,d.categoria));
+    if(sub==="productos"){
+      const by={}; det.forEach(d=>{ const k=d.nombre||d.codigoInt; const x=by[k]||(by[k]={nombre:k,codigoInt:d.codigoInt,categoria:d.categoria,cantidad:0,venta:0});
+        x.cantidad+=d.cantidad; x.venta+=d.valorVtaTot; });
+      const rows=Object.values(by).map(x=>({...x,hero:this.config.heroes.includes(nh(x.nombre))?"★":""})).sort((a,b)=>b.venta-a.venta);
+      const cols=[{k:"hero",label:"",sort:false},{k:"nombre",label:"Producto"},{k:"categoria",label:"Categoría"},
+        {k:"cantidad",label:"Unidades",num:true,fmt:v=>fmt.int(v)},{k:"venta",label:"Venta sin IGV",num:true,fmt:v=>fmt.money(v)}];
+      body=`<div class="card">${this.table("tbl_prod",cols,rows,{sort:"venta"})}</div>`;
+    } else {
+      const by={}; det.forEach(d=>{ const k=d.categoria||"(sin categoría)"; const x=by[k]||(by[k]={categoria:k,cantidad:0,venta:0});
+        x.cantidad+=d.cantidad; x.venta+=d.valorVtaTot; });
+      const rows=Object.values(by).map(x=>x).sort((a,b)=>b.venta-a.venta);
+      body=`<div class="two"><div class="card chart-card"><h3>Venta por categoría</h3><div class="chwrap"><canvas id="ch_cat"></canvas></div></div>
+        <div class="card">${this.table("tbl_cat",[{k:"categoria",label:"Categoría"},{k:"cantidad",label:"Unidades",num:true,fmt:v=>fmt.int(v)},{k:"venta",label:"Venta sin IGV",num:true,fmt:v=>fmt.money(v)}],rows,{sort:"venta",per:15})}</div></div>`;
+    }
+  } else if(sub==="packs"){
+    // dedup presta packs by idDet
+    const seen=new Set(); const rows=[];
+    this.presta.filter(p=>p.lineType==="PACK").forEach(p=>{ if(seen.has(p.idDet))return; seen.add(p.idDet);
+      rows.push({pack:p.productName,sku:p.sku,qty:p.qty,monto:p.lineTotalIncl,fecha:fmt.date(p.fecha)}); });
+    const agg={}; rows.forEach(r=>{ const x=agg[r.pack]||(agg[r.pack]={pack:r.pack,unidades:0,monto:0}); x.unidades+=r.qty; x.monto+=r.monto; });
+    const aggRows=Object.values(agg).sort((a,b)=>b.monto-a.monto);
+    body=`<div class="note">Vista general: packs deduplicados por <code class="kf">id_order_detail</code> como unidad comercial. No se suman montos repetidos por componente.</div>
+      <div class="card">${this.table("tbl_packs",[{k:"pack",label:"Pack"},{k:"unidades",label:"Unidades",num:true,fmt:v=>fmt.int(v)},{k:"monto",label:"Monto con IGV",num:true,fmt:v=>fmt.money(v)}],aggRows,{sort:"monto"})}</div>`;
+  } else if(sub==="componentes"){
+    const by={}; this.presta.filter(p=>p.lineType==="PACK"&&p.componentName).forEach(p=>{ const k=p.componentName; const x=by[k]||(by[k]={componente:k,sku:p.componentSku,vecesEnPacks:0,unidades:0});
+      x.vecesEnPacks++; x.unidades+=p.componentQty; });
+    const rows=Object.values(by).sort((a,b)=>b.unidades-a.unidades);
+    body=`<div class="note">Vista desglosada: componentes de packs (no suman a venta — el monto vive en el pack).</div>
+      <div class="card">${this.table("tbl_comp",[{k:"componente",label:"Componente"},{k:"sku",label:"SKU"},{k:"vecesEnPacks",label:"Veces en packs",num:true,fmt:v=>fmt.int(v)},{k:"unidades",label:"Unidades",num:true,fmt:v=>fmt.int(v)}],rows,{sort:"unidades"})}</div>`;
+  }
+  return this.filterBar()+tabs+body;
+};
+App.after_productos=function(){
+  if((this._prodView||"productos")!=="categorias")return;
+  let det=this.filteredDetalle().filter(d=>!d.anulado&&!d._mc&&!this.isExcludedProduct(d.nombre,d.categoria));
+  const by={}; det.forEach(d=>{ const k=d.categoria||"(sin)"; by[k]=(by[k]||0)+d.valorVtaTot; });
+  const cl=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  this.chart("ch_cat",{type:"bar",data:{labels:cl.map(x=>x[0]),datasets:[{data:cl.map(x=>x[1]),backgroundColor:this.palette[2]}]},
+    options:{indexAxis:"y",plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>"S/ "+(v/1000).toFixed(0)+"k"}}},maintainAspectRatio:false}});
+};
+
+/* ---------- CUMPLIMIENTO ---------- */
+App.tab_cumplimiento=function(){
+  const y=this.filters.y||this.metasYear;
+  // por canal mensual
+  const canales=[...new Set(this.metas.filter(x=>x.linea!=="MASTERCLASS").map(x=>x.canal))];
+  const comp=this.comprobantes.filter(c=>!c.anulado&&c.fecha&&c.fecha.getFullYear()==y);
+  const rows=[];
+  canales.forEach(cn=>{ for(let m=1;m<=12;m++){ const meta=this.metaFor(cn,"PRODUCTOS",y,m); if(!meta)continue;
+    const real=comp.filter(c=>c._canal===cn&&(c.fecha.getMonth()+1)===m).reduce((s,c)=>s+c.montoSinIGV,0);
+    const cumpl=meta?real/meta*100:null; rows.push({canal:cn,mes:MESES[m-1],meta,real,cumpl,sem:this.semaforo("cumplimiento",cumpl)}); } });
+  const cols=[{k:"canal",label:"Canal"},{k:"mes",label:"Mes"},{k:"meta",label:"Meta",num:true,fmt:v=>fmt.money(v)},
+    {k:"real",label:"Real sin IGV",num:true,fmt:v=>fmt.money(v)},
+    {k:"cumpl",label:"Cumplimiento",num:true,html:r=>`<span class="face">${r.sem.face}</span> <span class="pill ${r.sem.cls}">${fmt.pct(r.cumpl)}</span>`}];
+  const totMeta=rows.reduce((s,r)=>s+r.meta,0), totReal=rows.reduce((s,r)=>s+r.real,0);
+  return this.filterBar()+`
+  <div class="grid kpis">
+    ${this.kpiCard({lbl:"Meta acumulada "+y,val:fmt.money(totMeta),src:"man"})}
+    ${this.kpiCard({lbl:"Real acumulado",val:fmt.money(totReal),src:"erp"})}
+    ${this.kpiCard({lbl:"Cumplimiento global",val:totMeta?fmt.pct(totReal/totMeta*100):"N/D",src:"der",sem:this.semaforo("cumplimiento",totMeta?totReal/totMeta*100:null).cls})}
+  </div>
+  <div class="card chart-card" style="margin-top:16px"><h3>Meta vs real por mes</h3><div class="chwrap"><canvas id="ch_cumpl"></canvas></div></div>
+  <div class="card" style="margin-top:16px"><h3 style="margin-bottom:10px">Cumplimiento por canal y mes — semáforos</h3>${this.table("tbl_cumpl",cols,rows,{sort:"canal",dir:1,search:false,per:30})}</div>`;
+};
+App.after_cumplimiento=function(){
+  const y=this.filters.y||this.metasYear;
+  const comp=this.comprobantes.filter(c=>!c.anulado&&c.fecha&&c.fecha.getFullYear()==y);
+  const metaM=[],realM=[]; for(let m=1;m<=12;m++){ metaM.push(this.metas.filter(x=>x.linea!=="MASTERCLASS"&&x.anio==y&&x.mes==m).reduce((s,x)=>s+x.meta,0));
+    realM.push(comp.filter(c=>(c.fecha.getMonth()+1)===m).reduce((s,c)=>s+c.montoSinIGV,0)); }
+  this.chart("ch_cumpl",{data:{labels:MESES,datasets:[
+    {type:"bar",label:"Meta",data:metaM,backgroundColor:"rgba(94,54,80,.25)"},
+    {type:"bar",label:"Real sin IGV",data:realM,backgroundColor:this.palette[0]}]},
+    options:{plugins:{legend:{position:"bottom"}},scales:{y:{ticks:{callback:v=>"S/ "+(v/1000).toFixed(0)+"k"}}},maintainAspectRatio:false}});
+};
+</script>
+<script>
+/* ===================== RFM & CLV ===================== */
+const SEG_ORDER=["FEI","Prospecto FEI","Regulares","Seguimiento","Reactivación"];
+const SEG_COLOR={"FEI":"#9d3f60","Prospecto FEI":"#c25b7e","Regulares":"#e0a4b8","Seguimiento":"#caa27e","Reactivación":"#b8a0ad"};
+const SEG_DESC={
+  "FEI":"Fans de élite incondicionales — reciente, frecuente y alto valor. Núcleo a fidelizar.",
+  "Prospecto FEI":"En camino a FEI — recientes y con repetición. Empujar a tercer pedido.",
+  "Regulares":"Compra estable. Mantener con contenido y recordatorios de rutina.",
+  "Seguimiento":"Empiezan a enfriarse. Reenganche con beneficio puntual.",
+  "Reactivación":"Inactivos. Campaña de recuperación o depuración de base."
+};
+App.tab_rfm=function(){
+  const cl=(this.model&&this.model.clientes)||[];
+  if(!cl.length)return this.filterBar()+`<div class="card"><div class="empty">Aún no hay clientes derivados. Carga los comprobantes ERP.</div></div>`;
+  const by={}; SEG_ORDER.forEach(s=>by[s]={seg:s,n:0,monto:0,freq:0});
+  cl.forEach(c=>{ const b=by[c.segmento]||(by[c.segmento]={seg:c.segmento,n:0,monto:0,freq:0}); b.n++; b.monto+=c.monetary; b.freq+=c.freq; });
+  const totMonto=cl.reduce((s,c)=>s+c.monetary,0);
+  const cards=SEG_ORDER.map(s=>{ const b=by[s]; const pct=totMonto?b.monto/totMonto*100:0;
+    return `<div class="card kpi" title="${esc(SEG_DESC[s])}">
+      <div class="k-lbl"><span class="sem" style="background:${SEG_COLOR[s]}"></span>${s}</div>
+      <div class="k-val">${fmt.int(b.n)}</div>
+      <div class="k-sub">${fmt.money(b.monto)} · ${fmt.pct(pct)} del valor</div></div>`; }).join("");
+  // tabla resumen
+  const rows=SEG_ORDER.map(s=>{ const b=by[s]; return {seg:s,n:b.n,monto:b.monto,
+    pct:totMonto?b.monto/totMonto*100:0, ticket:b.freq?b.monto/b.freq:0, freqProm:b.n?b.freq/b.n:0}; });
+  const cols=[{k:"seg",label:"Segmento",html:r=>`<span class="sem" style="background:${SEG_COLOR[r.seg]};display:inline-block;margin-right:6px"></span>${r.seg}`},
+    {k:"n",label:"Clientes",num:true,fmt:v=>fmt.int(v)},
+    {k:"monto",label:"Valor sin IGV",num:true,fmt:v=>fmt.money(v)},
+    {k:"pct",label:"% valor",num:true,fmt:v=>fmt.pct(v)},
+    {k:"freqProm",label:"Frec. prom.",num:true,fmt:v=>fmt.dec(v,1)},
+    {k:"ticket",label:"Ticket prom.",num:true,fmt:v=>fmt.money(v)}];
+  return this.filterBar()+`
+  <div class="note">Segmentación RFM sobre <b>${fmt.int(cl.length)}</b> clientes (recencia desde la última fecha del ERP: ${fmt.date(this.maxDate())}). Valor = monto sin IGV acumulado. Umbrales editables en Configuración.</div>
+  <div class="grid kpis">${cards}</div>
+  <div class="two" style="margin-top:16px">
+    <div class="card chart-card"><h3>Mapa RFM — recencia vs valor</h3><div class="ch-sub">Eje X: días desde última compra · Eje Y: valor acumulado · tamaño: frecuencia</div><div class="chwrap"><canvas id="ch_rfm"></canvas></div></div>
+    <div class="card"><h3 style="margin-bottom:10px">Resumen por segmento</h3>${this.table("tbl_rfm",cols,rows,{sort:"monto",search:false,csv:true,per:10})}</div>
+  </div>`;
+};
+App.after_rfm=function(){
+  const cl=(this.model&&this.model.clientes)||[]; if(!cl.length)return;
+  const ds=SEG_ORDER.map(s=>({label:s,backgroundColor:SEG_COLOR[s],
+    data:cl.filter(c=>c.segmento===s).map(c=>({x:Math.min(c.recency,720),y:c.monetary,r:Math.max(3,Math.min(18,3+c.freq*1.5))}))}));
+  this.chart("ch_rfm",{type:"bubble",data:{datasets:ds},
+    options:{plugins:{legend:{position:"bottom"},tooltip:{callbacks:{label:c=>`Recencia ${c.raw.x}d · ${fmt.money(c.raw.y)}`}}},
+      scales:{x:{title:{display:true,text:"Días desde última compra"}},y:{title:{display:true,text:"Valor sin IGV"},ticks:{callback:v=>"S/ "+(v/1000).toFixed(0)+"k"}}},maintainAspectRatio:false}});
+};
+
+/* ===================== CLIENTES ===================== */
+App.tab_clientes=function(){
+  const cl=(this.model&&this.model.clientes)||[];
+  const seg=this._cliSeg||"";
+  const view=seg? cl.filter(c=>c.segmento===seg):cl;
+  const segBtns=`<div class="tabsub">${["",...SEG_ORDER].map(s=>`<button class="${seg===s?"on":""}" onclick="App._cliSeg='${s}';App.render('clientes')">${s||"Todos"}</button>`).join("")}</div>`;
+  const cols=[
+    {k:"nombre",label:"Cliente",html:r=>`<div><b>${esc(r.nombre||"—")}</b><div class="muted small">${esc(r.correo||r.telf||r.ruc||"")}</div></div>`,csv:r=>r.nombre},
+    {k:"segmento",label:"Segmento",html:r=>`<span class="pill" style="background:${SEG_COLOR[r.segmento]}22;color:${SEG_COLOR[r.segmento]};border-color:${SEG_COLOR[r.segmento]}55">${r.segmento}</span>`,csv:r=>r.segmento},
+    {k:"recency",label:"Recencia (d)",num:true,fmt:v=>fmt.int(v)},
+    {k:"freq",label:"Frecuencia",num:true,fmt:v=>fmt.int(v)},
+    {k:"monetary",label:"Valor sin IGV",num:true,fmt:v=>fmt.money(v)},
+    {k:"ticket",label:"Ticket prom.",num:true,fmt:v=>fmt.money(v)},
+    {k:"canalPrincipal",label:"Canal",fmt:v=>esc(v)},
+    {k:"productoPrincipal",label:"Producto top",fmt:v=>esc(v)},
+    {k:"last",label:"Última compra",fmt:(v)=>fmt.date(v),csv:r=>fmt.date(r.last)}];
+  const tot=view.reduce((s,c)=>s+c.monetary,0);
+  return this.filterBar()+`
+  <div class="grid kpis">
+    ${this.kpiCard({lbl:"Clientes "+(seg||"totales"),val:fmt.int(view.length),src:"der"})}
+    ${this.kpiCard({lbl:"Valor del grupo",val:fmt.money(tot),src:"erp"})}
+    ${this.kpiCard({lbl:"Ticket promedio",val:fmt.money(view.length?tot/view.reduce((s,c)=>s+c.freq,0):0),src:"der"})}
+  </div>
+  ${segBtns}
+  <div class="card" style="margin-top:6px">${this.table("tbl_cli",cols,view,{sort:"monetary",per:25})}</div>`;
+};
+
+/* ===================== COMPARATIVO MENSUAL ===================== */
+App.tab_comparativo=function(){
+  const comp=this.comprobantes.filter(c=>!c.anulado&&c.fecha);
+  // build ym aggregates across all data
+  const yms={};
+  comp.forEach(c=>{ const k=c.ym; const x=yms[k]||(yms[k]={ym:k,venta:0,pedidos:0,clientes:new Set(),conIGV:0});
+    x.venta+=c.montoSinIGV; x.conIGV+=c.montoConIGV; if(!c.esNC)x.pedidos++; const id=this.clienteId(c); if(id)x.clientes.add(id); });
+  // unidades from detalle
+  const det=this.detalle.filter(d=>!d.anulado&&!d._mc&&!this.isExcludedProduct(d.nombre,d.categoria));
+  det.forEach(d=>{ if(!d.ym)return; const x=yms[d.ym]||(yms[d.ym]={ym:d.ym,venta:0,pedidos:0,clientes:new Set(),conIGV:0}); x.unidades=(x.unidades||0)+d.cantidad; });
+  const keys=Object.keys(yms).sort();
+  const rows=keys.map((k,i)=>{ const x=yms[k]; const prev=i>0?yms[keys[i-1]]:null;
+    const yoyKey=(()=>{ const [y,m]=k.split("-"); return (y-1)+"-"+m; })(); const yoy=yms[yoyKey];
+    return {ym:k, venta:x.venta, pedidos:x.pedidos, clientes:x.clientes.size,
+      ticket:x.pedidos?x.venta/x.pedidos:0, unidades:x.unidades||0,
+      mom: prev?(x.venta-prev.venta)/Math.abs(prev.venta||1)*100:null,
+      yoy: yoy?(x.venta-yoy.venta)/Math.abs(yoy.venta||1)*100:null }; });
+  const cols=[{k:"ym",label:"Mes"},
+    {k:"venta",label:"Venta sin IGV",num:true,fmt:v=>fmt.money(v)},
+    {k:"mom",label:"vs mes ant.",num:true,html:r=>r.mom==null?'<span class="muted">—</span>':`<span class="delta ${r.mom>0.5?'up':r.mom<-0.5?'down':'flat'}">${r.mom>0.5?'▲':r.mom<-0.5?'▼':'▬'} ${fmt.pct(Math.abs(r.mom))}</span>`,csv:r=>r.mom},
+    {k:"yoy",label:"vs año ant.",num:true,html:r=>r.yoy==null?'<span class="muted">—</span>':`<span class="delta ${r.yoy>0.5?'up':r.yoy<-0.5?'down':'flat'}">${r.yoy>0.5?'▲':r.yoy<-0.5?'▼':'▬'} ${fmt.pct(Math.abs(r.yoy))}</span>`,csv:r=>r.yoy},
+    {k:"pedidos",label:"Pedidos",num:true,fmt:v=>fmt.int(v)},
+    {k:"ticket",label:"Ticket",num:true,fmt:v=>fmt.money(v)},
+    {k:"unidades",label:"Unidades",num:true,fmt:v=>fmt.int(v)},
+    {k:"clientes",label:"Clientes",num:true,fmt:v=>fmt.int(v)}];
+  return this.filterBar()+`
+  <div class="note">Comparativo mes a mes (MoM) y contra el mismo mes del año anterior (YoY) sobre venta real sin IGV. La barra de filtros no acota esta vista: muestra toda la historia cargada.</div>
+  <div class="card chart-card"><h3>Evolución de venta sin IGV</h3><div class="chwrap"><canvas id="ch_comp"></canvas></div></div>
+  <div class="card" style="margin-top:16px">${this.table("tbl_comp",cols,rows,{sort:"ym",dir:-1,search:false,per:24})}</div>`;
+};
+App.after_comparativo=function(){
+  const comp=this.comprobantes.filter(c=>!c.anulado&&c.fecha);
+  const yms={}; comp.forEach(c=>{ yms[c.ym]=(yms[c.ym]||0)+c.montoSinIGV; });
+  const keys=Object.keys(yms).sort();
+  this.chart("ch_comp",{type:"line",data:{labels:keys,datasets:[{label:"Venta sin IGV",data:keys.map(k=>yms[k]),
+    borderColor:this.palette[0],backgroundColor:"rgba(194,91,126,.12)",fill:true,tension:.3,pointRadius:2}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>"S/ "+(v/1000).toFixed(0)+"k"}}},maintainAspectRatio:false}});
+};
+
+/* ===================== LÍNEA DE TIEMPO ===================== */
+App.tab_timeline=function(){
+  return this.filterBar()+`
+  <div class="note">Pulso mensual del negocio: venta real, pedidos y ticket promedio sobre comprobantes ERP válidos. Acumulado del periodo visible.</div>
+  <div class="card chart-card"><h3>Venta sin IGV y pedidos por mes</h3><div class="chwrap" style="height:340px"><canvas id="ch_tl1"></canvas></div></div>
+  <div class="two" style="margin-top:16px">
+    <div class="card chart-card"><h3>Ticket promedio mensual</h3><div class="chwrap"><canvas id="ch_tl2"></canvas></div></div>
+    <div class="card chart-card"><h3>Mezcla digital vs presencial</h3><div class="chwrap"><canvas id="ch_tl3"></canvas></div></div>
+  </div>`;
+};
+App.after_timeline=function(){
+  const comp=this.comprobantes.filter(c=>!c.anulado&&c.fecha);
+  const yms={}; comp.forEach(c=>{ const x=yms[c.ym]||(yms[c.ym]={v:0,p:0,dig:0,pres:0}); x.v+=c.montoSinIGV; if(!c.esNC)x.p++;
+    if(c._ambito==="Digital")x.dig+=c.montoSinIGV; else if(c._ambito==="Presencial")x.pres+=c.montoSinIGV; });
+  const keys=Object.keys(yms).sort();
+  this.chart("ch_tl1",{data:{labels:keys,datasets:[
+    {type:"bar",label:"Venta sin IGV",data:keys.map(k=>yms[k].v),backgroundColor:this.palette[2],yAxisID:"y",order:2},
+    {type:"line",label:"Pedidos",data:keys.map(k=>yms[k].p),borderColor:this.palette[1],backgroundColor:this.palette[1],yAxisID:"y2",tension:.3,pointRadius:2,order:1}]},
+    options:{plugins:{legend:{position:"bottom"}},scales:{y:{position:"left",ticks:{callback:v=>"S/ "+(v/1000).toFixed(0)+"k"}},y2:{position:"right",grid:{drawOnChartArea:false}}},maintainAspectRatio:false}});
+  this.chart("ch_tl2",{type:"line",data:{labels:keys,datasets:[{label:"Ticket",data:keys.map(k=>yms[k].p?yms[k].v/yms[k].p:0),
+    borderColor:this.palette[3],backgroundColor:"rgba(157,63,96,.1)",fill:true,tension:.3,pointRadius:2}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>"S/ "+v.toFixed(0)}}},maintainAspectRatio:false}});
+  this.chart("ch_tl3",{type:"bar",data:{labels:keys,datasets:[
+    {label:"Digital",data:keys.map(k=>yms[k].dig),backgroundColor:this.palette[0],stack:"s"},
+    {label:"Presencial",data:keys.map(k=>yms[k].pres),backgroundColor:this.palette[4],stack:"s"}]},
+    options:{plugins:{legend:{position:"bottom"}},scales:{x:{stacked:true},y:{stacked:true,ticks:{callback:v=>"S/ "+(v/1000).toFixed(0)+"k"}}},maintainAspectRatio:false}});
+};
+
+/* ===================== MARKETING DIGITAL ===================== */
+App.FORMULAS={
+  mer:"MER = Venta digital real (sin IGV) ÷ Gasto Meta total. Mide retorno publicitario global del ecosistema digital.",
+  roas_web:"ROAS Web = Venta WEB real (sin IGV) ÷ Gasto en campañas con objetivo Venta a Web. Atribución operativa por centro de ingreso, no por píxel.",
+  roas_wsp:"ROAS WhatsApp = Venta WhatsApp real (sin IGV) ÷ Gasto en campañas de Mensajes. Zona objetivo 11–12× (techo de eficiencia defendido).",
+  ratio_gasto:"Ratio de gasto = Gasto Meta ÷ Venta digital × 100. Cuánto de cada sol digital se reinvierte en pauta.",
+  cpa_web:"CPA Web = Gasto Venta a Web ÷ Pedidos WEB. Costo de adquirir un pedido web atribuido por ERP.",
+  ticket_web:"Ticket Web = Venta WEB ÷ Pedidos WEB.",
+  costo_msg:"Costo por mensaje = Gasto Mensajes ÷ Resultados (mensajes) de las campañas de Mensajes.",
+  venta_msg:"Venta por mensaje = Venta WhatsApp ÷ Resultados (mensajes).",
+  cpm:"CPM = Gasto ÷ Impresiones × 1000.",
+  frecuencia:"Frecuencia = Impresiones ÷ Alcance."
+};
+App.metaSummary=function(){
+  const f=this.filters; const ma=this.metaAds.filter(a=>{
+    if(f.y && (!a.ini||a.ini.getFullYear()!=f.y))return false;
+    if(f.m && (!a.ini||(a.ini.getMonth()+1)!=f.m))return false; return true; });
+  const sum=(arr,k)=>arr.reduce((s,x)=>s+(x[k]||0),0);
+  const web=ma.filter(a=>a.objetivo==="VENTA_WEB"), msg=ma.filter(a=>a.objetivo==="MENSAJES"), trf=ma.filter(a=>a.objetivo==="TRAFICO");
+  const gasto=sum(ma,"gasto"), gWeb=sum(web,"gasto"), gMsg=sum(msg,"gasto"), gTrf=sum(trf,"gasto");
+  const imp=sum(ma,"impresiones"), alc=sum(ma,"alcance");
+  const resMsg=sum(msg,"resultados"), resWeb=sum(web,"resultados");
+  // ventas reales por canal (comprobantes válidos bajo filtros de fecha)
+  const comp=this.filteredComprobantes().filter(c=>!c.anulado&&!c.esNC);
+  const vCanal=cn=>comp.filter(c=>c._canal===cn).reduce((s,c)=>s+c.montoSinIGV,0);
+  const pCanal=cn=>comp.filter(c=>c._canal===cn).length;
+  const vWeb=vCanal("WEB"), vWsp=vCanal("WHATSAPP");
+  const vDig=comp.filter(c=>c._ambito==="Digital").reduce((s,c)=>s+c.montoSinIGV,0);
+  const pWeb=pCanal("WEB");
+  return {ma,gasto,gWeb,gMsg,gTrf,imp,alc,resMsg,resWeb,vWeb,vWsp,vDig,pWeb,
+    mer: gasto>0? vDig/gasto:null,
+    roasWeb: gWeb>0? vWeb/gWeb:null,
+    roasWsp: gMsg>0? vWsp/gMsg:null,
+    ratioGasto: vDig>0? gasto/vDig*100:null,
+    cpaWeb: pWeb>0? gWeb/pWeb:null,
+    ticketWeb: pWeb>0? vWeb/pWeb:null,
+    costoMsg: resMsg>0? gMsg/resMsg:null,
+    ventaMsg: resMsg>0? vWsp/resMsg:null,
+    cpm: imp>0? gasto/imp*1000:null,
+    frecuencia: alc>0? imp/alc:null };
+};
+App.tab_marketing=function(){
+  if(!this.metaAds.length)return this.filterBar()+`<div class="card"><div class="empty"><div class="e-ic">➶</div><div class="e-t">Sin datos de Meta Ads</div><div>Carga el reporte exportado de Meta (campaña, objetivo, importe gastado, impresiones, alcance).</div></div></div>`;
+  const s=this.metaSummary();
+  const kc=(lbl,val,sem,tip,src)=>this.kpiCard({lbl,val,sem,tip,src:src||"meta"});
+  const kpis=`<div class="grid kpis">
+    ${kc("Gasto Meta",fmt.money(s.gasto),null,"Suma de Importe gastado (PEN) en el periodo.","meta")}
+    ${kc("Venta digital real",fmt.money(s.vDig),null,"Venta sin IGV de canales digitales (ERP).","erp")}
+    ${kc("MER",fmt.x(s.mer),this.semaforo("mer",s.mer).cls,this.FORMULAS.mer,"der")}
+    ${kc("ROAS Web",fmt.x(s.roasWeb),this.semaforo("roas_web",s.roasWeb).cls,this.FORMULAS.roas_web,"der")}
+    ${kc("ROAS WhatsApp",fmt.x(s.roasWsp),this.semaforo("roas_wsp",s.roasWsp).cls,this.FORMULAS.roas_wsp,"der")}
+    ${kc("Ratio de gasto",fmt.pct(s.ratioGasto),this.semaforo("ratio_gasto",s.ratioGasto).cls,this.FORMULAS.ratio_gasto,"der")}
+    ${kc("CPA Web",fmt.money(s.cpaWeb),this.semaforo("cpa_web",s.cpaWeb).cls,this.FORMULAS.cpa_web,"der")}
+    ${kc("Ticket Web",fmt.money(s.ticketWeb),null,this.FORMULAS.ticket_web,"der")}
+    ${kc("Costo por mensaje",fmt.money(s.costoMsg),null,this.FORMULAS.costo_msg,"der")}
+    ${kc("Venta por mensaje",fmt.money(s.ventaMsg),null,this.FORMULAS.venta_msg,"der")}
+    ${kc("CPM",fmt.money(s.cpm,2),null,this.FORMULAS.cpm,"der")}
+    ${kc("Frecuencia",fmt.dec(s.frecuencia,2),null,this.FORMULAS.frecuencia,"der")}
+  </div>`;
+  // campañas tabla
+  const cols=[{k:"campania",label:"Campaña"},{k:"objetivoRaw",label:"Objetivo"},
+    {k:"gasto",label:"Gasto",num:true,fmt:v=>fmt.money(v,2)},
+    {k:"resultados",label:"Resultados",num:true,fmt:v=>fmt.int(v)},
+    {k:"costoResultado",label:"Costo/result.",num:true,fmt:v=>fmt.money(v,2)},
+    {k:"impresiones",label:"Impresiones",num:true,fmt:v=>fmt.int(v)},
+    {k:"alcance",label:"Alcance",num:true,fmt:v=>fmt.int(v)}];
+  const camps=`<div class="card" style="margin-top:16px"><h3 style="margin-bottom:10px">Campañas Meta — periodo visible</h3>${this.table("tbl_meta",cols,s.ma,{sort:"gasto",per:20})}</div>`;
+  // módulo inversión manual + cuadre
+  const manual=this.inversionManualMes();
+  const cuadre=manual.gastoManual>0? Math.abs(manual.gastoManual-s.gasto)/manual.gastoManual*100 : null;
+  const semC=this.semaforo("cuadre_meta",cuadre);
+  const invModule=`
+  <div class="two" style="margin-top:16px">
+    <div class="card">
+      <h3>Registro de inversión manual</h3>
+      <div class="ch-sub">Lo que realmente se pagó por objetivo (flujo de caja). Se concilia contra Meta.</div>
+      <div class="frow" style="margin-top:10px">
+        <div class="fg"><label>Año</label><input id="im_anio" type="number" value="${this.filters.y||this.metasYear}" style="width:90px"></div>
+        <div class="fg"><label>Mes</label><select id="im_mes">${MESES.map((m,i)=>`<option value="${i+1}" ${(this.filters.m||new Date().getMonth()+1)==i+1?"selected":""}>${m}</option>`).join("")}</select></div>
+        <div class="fg"><label>Objetivo</label><select id="im_obj"><option>VENTA_WEB</option><option>MENSAJES</option><option>TRAFICO</option><option>OTRO</option></select></div>
+        <div class="fg"><label>Gasto real S/</label><input id="im_gasto" type="number" step="0.01" placeholder="0.00" style="width:120px"></div>
+        <div class="fg" style="align-self:flex-end"><button class="btn primary sm" onclick="App.addInversionManual()">Registrar</button></div>
+      </div>
+      <div style="margin-top:12px">${this.table("tbl_inv",[
+        {k:"anio",label:"Año"},{k:"mesN",label:"Mes"},{k:"objetivo",label:"Objetivo"},
+        {k:"gasto",label:"Gasto real",num:true,fmt:v=>fmt.money(v,2)},
+        {k:"acc",label:"",sort:false,html:r=>`<button class="btn sm danger" onclick="App.delInversionManual('${r._k}')">Eliminar</button>`}],
+        this.publicidadManual.map(p=>({...p,mesN:MESES[(p.mes||1)-1]})),{search:false,csv:false,per:12})}</div>
+    </div>
+    <div class="card">
+      <h3>Cuadre de gasto · manual vs Meta</h3>
+      <div class="ch-sub">Periodo visible (${this.filters.y||"todos"}${this.filters.m?(" · "+MESES[this.filters.m-1]):""})</div>
+      <div class="kvs" style="margin-top:14px">
+        <div class="m-b"><span>Gasto Meta (reporte)</span><b>${fmt.money(s.gasto,2)}</b></div>
+        <div class="m-b"><span>Gasto manual (registrado)</span><b>${manual.gastoManual?fmt.money(manual.gastoManual,2):"N/D"}</b></div>
+        <div class="m-b"><span>Diferencia</span><b>${manual.gastoManual?fmt.money(manual.gastoManual-s.gasto,2):"N/D"}</b></div>
+      </div>
+      <div class="banner ${semC.cls==='ok'?'ok':semC.cls==='warn'?'warn':semC.cls==='bad'?'danger':''}" style="margin-top:14px">
+        <span class="face">${semC.face}</span>
+        <div><b>${cuadre==null?"Sin registro manual para conciliar":(cuadre<=this.config.cuadreTol.verde?"Cuadre correcto":cuadre<=this.config.cuadreTol.amarillo?"Diferencia tolerable":"Descuadre relevante")}</b>
+        <div class="small">${cuadre==null?"Registra el gasto real por objetivo para activar el semáforo.":("Desvío de "+fmt.pct(cuadre)+" entre lo pagado y lo reportado por Meta.")}</div></div>
+      </div>
+    </div>
+  </div>`;
+  const objBreak=`<div class="card" style="margin-top:16px"><h3 style="margin-bottom:10px">Gasto por objetivo</h3><div class="chwrap sm"><canvas id="ch_obj"></canvas></div></div>`;
+  return this.filterBar()+`
+  <div class="note">KPI publicitarios <b>operativos</b>: la venta se atribuye por <b>centro de ingreso del ERP</b>, no por píxel. Los valores que dependen de datos ausentes muestran <span class="kf">N/D</span> en lugar de cero engañoso. Pasa el cursor sobre cada tarjeta para ver su fórmula.</div>
+  ${kpis}${objBreak}${invModule}${camps}`;
+};
+App.after_marketing=function(){
+  if(!this.metaAds.length)return;
+  const s=this.metaSummary();
+  this.chart("ch_obj",{type:"doughnut",data:{labels:["Venta a Web","Mensajes","Tráfico"],
+    datasets:[{data:[s.gWeb,s.gMsg,s.gTrf],backgroundColor:[this.palette[0],this.palette[1],this.palette[4]]}]},
+    options:{plugins:{legend:{position:"right"},tooltip:{callbacks:{label:c=>c.label+": "+fmt.money(c.raw,2)}}},maintainAspectRatio:false}});
+};
+App.inversionManualMes=function(){
+  const f=this.filters;
+  const arr=this.publicidadManual.filter(p=>(f.y?p.anio==f.y:true)&&(f.m?p.mes==f.m:true));
+  return {gastoManual:arr.reduce((s,p)=>s+(p.gasto||0),0), arr};
+};
+App.addInversionManual=async function(){
+  const anio=+$("#im_anio").value, mes=+$("#im_mes").value, objetivo=$("#im_obj").value, gasto=num($("#im_gasto").value);
+  if(!anio||!mes||!gasto){ this.toast("Completa año, mes y gasto","warn"); return; }
+  const _k=anio+"|"+mes+"|"+objetivo;
+  const ex=this.publicidadManual.find(p=>p._k===_k);
+  if(ex){ ex.gasto=gasto; } else { this.publicidadManual.push({_k,anio,mes,objetivo,gasto}); }
+  await this.saveStore("rawPublicidadManual",this.publicidadManual);
+  this.toast("Inversión registrada","ok"); this.render("marketing");
+};
+App.delInversionManual=async function(k){
+  this.publicidadManual=this.publicidadManual.filter(p=>p._k!==k);
+  await this.saveStore("rawPublicidadManual",this.publicidadManual);
+  this.toast("Registro eliminado","ok"); this.render("marketing");
+};
+
+/* ===================== CONCILIACIONES ===================== */
+App.tab_conciliaciones=function(){
+  const sub=this._concView||"presta";
+  const tabs=`<div class="tabsub">
+    ${[["presta","PrestaShop ↔ ERP"],["erp","Comprobantes ↔ Detalle"]].map(([v,l])=>`<button class="${sub===v?"on":""}" onclick="App._concView='${v}';App.render('conciliaciones')">${l}</button>`).join("")}
+  </div>`;
+  let body="";
+  if(sub==="presta"){
+    const r=this.model.recon;
+    const metodos={}; r.matched.forEach(o=>{ metodos[o.method]=(metodos[o.method]||0)+1; });
+    const metRows=Object.entries(metodos).sort((a,b)=>b[1]-a[1]).map(([m,n])=>({metodo:m,n,pct:r.matched.length?n/r.matched.length*100:0}));
+    const semT=this.semaforo("concil",r.tasa);
+    const kpis=`<div class="grid kpis">
+      ${this.kpiCard({lbl:"Pedidos PrestaShop",val:fmt.int(r.totalOrders),src:"der"})}
+      ${this.kpiCard({lbl:"Conciliados con ERP",val:fmt.int(r.matched.length),src:"der"})}
+      ${this.kpiCard({lbl:"Tasa de conciliación",val:fmt.pct(r.tasa),sem:semT.cls,src:"der"})}
+      ${this.kpiCard({lbl:"Pedidos sin comprobante",val:fmt.int(r.noComp.length),sem:r.noComp.length?"warn":"ok",src:"der"})}
+      ${this.kpiCard({lbl:"Venta potencial sin comprobante",val:fmt.money(r.ventaPotencialPrestaSinComp),src:"der",tip:"Pedidos PrestaShop sin comprobante ERP. NO se suma a la venta principal."})}
+    </div>`;
+    const noCompCols=[{k:"idOrder",label:"Pedido"},{k:"fechaF",label:"Fecha",csv:r=>r.fechaF},
+      {k:"email",label:"Correo"},{k:"total",label:"Total con IGV",num:true,fmt:v=>fmt.money(v,2)}];
+    const noCompRows=this.model.recon.noComp.map(o=>({...o,fechaF:fmt.date(o.fecha)})).sort((a,b)=>b.total-a.total);
+    body=`${kpis}
+    <div class="banner warn" style="margin-top:6px"><span class="face">⚠️</span><div><b>Decisión activa:</b> los pedidos PrestaShop sin comprobante ERP ${this.config.excludePrestaSinComp?"<u>se excluyen</u>":"<u>no se suman</u>"} a la venta principal. Representan ${fmt.money(this.model.recon.ventaPotencialPrestaSinComp)} de venta potencial a revisar con el equipo.</div></div>
+    <div class="two" style="margin-top:16px">
+      <div class="card"><h3 style="margin-bottom:10px">Método de emparejamiento</h3>${this.table("tbl_met",[
+        {k:"metodo",label:"Método"},{k:"n",label:"Pedidos",num:true,fmt:v=>fmt.int(v)},{k:"pct",label:"%",num:true,fmt:v=>fmt.pct(v)}],metRows,{sort:"n",search:false,csv:false,per:10})}
+        <div class="ch-sub" style="margin-top:8px">Prioridad: referencia de pedido en memo → total+correo+fecha → total+correo → total+teléfono → total+ventana → total único.</div></div>
+      <div class="card"><h3 style="margin-bottom:10px">Pedidos sin comprobante (a revisar)</h3>${this.table("tbl_nocomp",noCompCols,noCompRows,{sort:"total"})}</div>
+    </div>`;
+  } else {
+    // comprobante subtotal vs detalle valorVtaTot por docKey
+    const detBy={}; this.detalle.filter(d=>!d.anulado).forEach(d=>{ detBy[d.docKey]=(detBy[d.docKey]||0)+d.valorVtaTot; });
+    const rows=[]; let okN=0, diffN=0, sinDet=0;
+    this.comprobantes.filter(c=>!c.anulado&&!c.esNC).forEach(c=>{ const dv=detBy[c.docKey];
+      if(dv==null){ sinDet++; rows.push({doc:c.docKey,comp:c.montoSinIGV,det:null,diff:null,estado:"Sin detalle"}); return; }
+      const diff=round2(c.montoSinIGV-dv); if(Math.abs(diff)<=1){okN++;} else {diffN++; rows.push({doc:c.docKey,comp:c.montoSinIGV,det:dv,diff,estado:"Descuadre"});} });
+    const totComp=this.comprobantes.filter(c=>!c.anulado&&!c.esNC).length;
+    const tasa=totComp?okN/totComp*100:0; const semT=this.semaforo("concil",tasa);
+    const cols=[{k:"doc",label:"Documento (tipo|serie|corr)"},
+      {k:"comp",label:"Comprobante sin IGV",num:true,fmt:v=>fmt.money(v,2)},
+      {k:"det",label:"Detalle sin IGV",num:true,fmt:v=>v==null?"—":fmt.money(v,2)},
+      {k:"diff",label:"Diferencia",num:true,html:r=>r.diff==null?'<span class="muted">—</span>':`<span class="pill ${Math.abs(r.diff)<=1?'ok':'bad'}">${fmt.money(r.diff,2)}</span>`,csv:r=>r.diff},
+      {k:"estado",label:"Estado"}];
+    body=`<div class="grid kpis">
+      ${this.kpiCard({lbl:"Comprobantes válidos",val:fmt.int(totComp),src:"erp"})}
+      ${this.kpiCard({lbl:"Cuadran con detalle",val:fmt.int(okN),sem:semT.cls,src:"der"})}
+      ${this.kpiCard({lbl:"Tasa de cuadre",val:fmt.pct(tasa),sem:semT.cls,src:"der"})}
+      ${this.kpiCard({lbl:"Con descuadre",val:fmt.int(diffN),sem:diffN?"warn":"ok",src:"der"})}
+      ${this.kpiCard({lbl:"Sin detalle",val:fmt.int(sinDet),sem:sinDet?"warn":"ok",src:"der"})}
+    </div>
+    <div class="note">Cruce financiero: el <b>SubTotal del comprobante</b> debe igualar la suma de <b>Valor Vta Tot</b> de sus líneas de detalle (tolerancia ±S/1). Solo se listan los descuadres.</div>
+    <div class="card" style="margin-top:6px">${this.table("tbl_erpcc",cols,rows,{sort:"diff"})}</div>`;
+  }
+  return this.filterBar()+tabs+body;
+};
+</script>
+<script>
+/* ===================== CARGAS & RESPALDO ===================== */
+App.tab_cargas=function(){
+  const cargasRows=this.cargas.slice().sort((a,b)=>b.fecha-a.fecha).map(c=>({...c,fechaF:new Date(c.fecha).toLocaleString("es-PE")}));
+  const cols=[{k:"fechaF",label:"Fecha"},{k:"archivo",label:"Archivo"},
+    {k:"tipo",label:"Fuente"},{k:"filas",label:"Filas",num:true,fmt:v=>fmt.int(v)},
+    {k:"nuevos",label:"Nuevos",num:true,fmt:v=>fmt.int(v)},
+    {k:"actualizados",label:"Actualizados",num:true,fmt:v=>fmt.int(v)},
+    {k:"hash",label:"Huella",fmt:v=>`<code class="kf">${esc((v||"").slice(0,10))}</code>`}];
+  const sizeInfo=this._dbSize?`≈ ${this._dbSize}`:"";
+  return `
+  <div class="grid kpis">
+    ${this.kpiCard({lbl:"Cargas registradas",val:fmt.int(this.cargas.length),src:"der"})}
+    ${this.kpiCard({lbl:"Comprobantes en base",val:fmt.int(this.comprobantes.length),src:"erp"})}
+    ${this.kpiCard({lbl:"Líneas de detalle",val:fmt.int(this.detalle.length),src:"erp"})}
+    ${this.kpiCard({lbl:"Pedidos PrestaShop",val:fmt.int([...new Set(this.presta.map(p=>p.idOrder))].length),src:"der"})}
+  </div>
+
+  <div class="two" style="margin-top:16px">
+    <div class="card">
+      <h3>Respaldo total (JSON)</h3>
+      <div class="ch-sub">Exporta todos los datos crudos + configuración. Sirve para mover el tablero entre equipos sin recargar Excel.</div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn primary" onclick="App.exportBackup()">⬇ Descargar respaldo</button>
+        <label class="btn" style="cursor:pointer">⬆ Restaurar respaldo<input type="file" accept="application/json,.json" class="hidden" onchange="App.restoreBackupPicker(this.files[0])"></label>
+      </div>
+      <div class="note warn" style="margin-top:12px">Restaurar <b>reemplaza por completo</b> los datos actuales en este navegador. Descarga un respaldo antes si tienes dudas.</div>
+    </div>
+    <div class="card">
+      <h3>Semilla publicable (seed)</h3>
+      <div class="ch-sub">Genera un <code class="kf">index.html</code> con los datos ya incrustados, listo para abrir sin cargar Excel (ideal para compartir o publicar en GitHub Pages).</div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn primary" onclick="App.generateSeed()">❀ Generar seed con datos</button>
+      </div>
+      <div class="note" style="margin-top:12px">La semilla <b>nunca</b> incluye el token de GitHub. Cualquiera que la abra verá los datos incrustados: compártela solo con quien deba verlos.</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px"><h3 style="margin-bottom:10px">Historial de cargas</h3>${this.table("tbl_cargas",cols,cargasRows,{sort:"fechaF",dir:-1,per:20})}</div>
+
+  <div class="card" style="margin-top:16px">
+    <h3 style="margin-bottom:10px">Zona de mantenimiento</h3>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn danger" onclick="App.wipeAll()">Borrar todos los datos</button>
+    </div>
+    <div class="ch-sub" style="margin-top:8px">Elimina por completo la base local de este navegador. No afecta respaldos descargados.</div>
+  </div>`;
+};
+
+App.BACKUP_STORES=["rawComprobantesERP","rawDetalleERP","rawPrestaShop","rawMetaAds","rawMetas",
+  "rawSkuOverrides","rawPublicidadManual","rawKpiConfig","rawCanalMapping","rawClientesOverrides",
+  "rawConciliacionesManuales","cargas","auditLog"];
+
+App.buildBackupObject=function(){
+  const cfg=JSON.parse(JSON.stringify(this.config)); if(cfg.github)cfg.github={...cfg.github,token:""}; // never persist token in backup
+  return {
+    meta:{app:"Lou Botanicals Dashboard v4",schema:DB_VER,generated:new Date().toISOString(),
+      comprobantes:this.comprobantes.length,detalle:this.detalle.length,presta:this.presta.length},
+    config:cfg,
+    kpiConfig:this.kpiConfig, canalMap:this.canalMap,
+    stores:{
+      rawComprobantesERP:this.comprobantes, rawDetalleERP:this.detalle, rawPrestaShop:this.presta,
+      rawMetaAds:this.metaAds, rawMetas:this.metas, rawSkuOverrides:this.skuOverrides,
+      rawPublicidadManual:this.publicidadManual, rawClientesOverrides:this.clientesOverrides,
+      rawConciliacionesManuales:this.conciliacionesManuales, cargas:this.cargas, auditLog:this.auditLog
+    }
+  };
+};
+App.exportBackup=function(){
+  try{ const obj=this.buildBackupObject();
+    const name="respaldo_lou_botanicals_"+new Date().toISOString().slice(0,10)+".json";
+    this.downloadFile(name,JSON.stringify(obj),"application/json");
+    this.toast("Respaldo descargado","ok");
+  }catch(e){ this.toast("Error al generar respaldo","bad"); console.error(e); }
+};
+App.restoreBackupPicker=function(file){
+  if(!file)return;
+  const fr=new FileReader();
+  fr.onload=()=>{ try{ const obj=JSON.parse(fr.result); this.confirmRestore(obj); }catch(e){ this.toast("Archivo JSON inválido","bad"); } };
+  fr.readAsText(file);
+};
+App.confirmRestore=function(obj){
+  if(!obj||!obj.stores){ this.toast("El archivo no parece un respaldo válido","bad"); return; }
+  const m=obj.meta||{};
+  const body=`<p>Vas a restaurar un respaldo generado el <b>${m.generated?new Date(m.generated).toLocaleString("es-PE"):"—"}</b>.</p>
+    <div class="kvs" style="margin-top:10px">
+      <div class="m-b"><span>Comprobantes</span><b>${fmt.int((obj.stores.rawComprobantesERP||[]).length)}</b></div>
+      <div class="m-b"><span>Detalle</span><b>${fmt.int((obj.stores.rawDetalleERP||[]).length)}</b></div>
+      <div class="m-b"><span>PrestaShop</span><b>${fmt.int((obj.stores.rawPrestaShop||[]).length)}</b></div>
+      <div class="m-b"><span>Meta Ads</span><b>${fmt.int((obj.stores.rawMetaAds||[]).length)}</b></div>
+    </div>
+    <div class="note warn" style="margin-top:12px">Esto reemplaza todos los datos actuales de este navegador.</div>`;
+  const footer=`<button class="btn" onclick="App.closeModal()">Cancelar</button>
+    <button class="btn primary" onclick="App.doRestore()">Restaurar ahora</button>`;
+  this._restoreObj=obj;
+  this.modal("Restaurar respaldo",body,footer);
+};
+App.doRestore=async function(){
+  this.closeModal();
+  try{ await this.importBackupObject(this._restoreObj,false);
+    this._restoreObj=null; this.toast("Respaldo restaurado","ok"); this.go("resumen");
+  }catch(e){ console.error(e); this.toast("Error al restaurar","bad"); }
+};
+App.importBackupObject=async function(obj,silent){
+  // wipe relevant stores then repopulate
+  for(const s of this.BACKUP_STORES){ await DB.clear(s); }
+  const st=obj.stores||{};
+  const put=async(store,arr)=>{ for(const x of (arr||[])){ if(x._k==null)x._k=uid(); await DB.put(store,x._k,x); } };
+  await put("rawComprobantesERP",st.rawComprobantesERP);
+  await put("rawDetalleERP",st.rawDetalleERP);
+  await put("rawPrestaShop",st.rawPrestaShop);
+  await put("rawMetaAds",st.rawMetaAds);
+  await put("rawMetas",st.rawMetas);
+  await put("rawSkuOverrides",st.rawSkuOverrides);
+  await put("rawPublicidadManual",st.rawPublicidadManual);
+  await put("rawClientesOverrides",st.rawClientesOverrides);
+  await put("rawConciliacionesManuales",st.rawConciliacionesManuales);
+  await put("cargas",st.cargas);
+  await put("auditLog",st.auditLog);
+  if(obj.kpiConfig)await put("rawKpiConfig",obj.kpiConfig);
+  if(obj.canalMap)await put("rawCanalMapping",obj.canalMap);
+  if(obj.config){ const cfg=Object.assign(JSON.parse(JSON.stringify(DEFAULT_CONFIG)),obj.config); await DB.put("config","main",cfg); }
+  await this.loadAll(); this.rebuild(); if(!silent){ this.updateMeta(); this.checkPersistence(); }
+};
+App.generateSeed=function(){
+  try{
+    const backup=this.buildBackupObject();
+    const json=JSON.stringify(backup);
+    // clone current document, strip dynamic content + any previous seed, inject fresh seed
+    const doc=document.documentElement.cloneNode(true);
+    const content=doc.querySelector("#content"); if(content)content.innerHTML="";
+    doc.querySelectorAll("script[data-seed]").forEach(s=>s.remove());
+    const seedScript=document.createElement("script");
+    seedScript.setAttribute("data-seed","1");
+    seedScript.textContent="window.__SEED__="+JSON.stringify(json)+";";
+    const head=doc.querySelector("head")||doc.firstElementChild;
+    head.appendChild(seedScript);
+    const html="<!doctype html>\n<html lang=\"es\">"+doc.innerHTML+"</html>";
+    this.downloadFile("index.html",html,"text/html");
+    this.toast("Seed generado: index.html con datos incrustados","ok");
+  }catch(e){ console.error(e); this.toast("No se pudo generar el seed","bad"); }
+};
+App.wipeAll=function(){
+  const footer=`<button class="btn" onclick="App.closeModal()">Cancelar</button>
+    <button class="btn danger" onclick="App.doWipe()">Sí, borrar todo</button>`;
+  this.modal("Borrar todos los datos","<p>Se eliminará por completo la base local de este navegador. Esta acción no se puede deshacer.</p><div class='note warn' style='margin-top:10px'>¿Descargaste un respaldo? Hazlo antes de continuar.</div>",footer);
+};
+App.doWipe=async function(){
+  this.closeModal();
+  for(const s of STORES){ if(s!=="config")await DB.clear(s); }
+  await DB.clear("config");
+  await this.loadAll(); this.rebuild(); this.updateMeta(); this.checkPersistence();
+  this.toast("Base local borrada","ok"); this.go("cargar");
+};
+
+/* ===================== CONFIGURACIÓN ===================== */
+App.tab_config=function(){
+  const sub=this._cfgView||"decisiones";
+  const subs=[["decisiones","Decisiones"],["canales","Canales"],["kpi","KPI & semáforos"],
+    ["metas","Metas"],["clientes","RFM & productos"],["github","Publicación GitHub"]];
+  const tabs=`<div class="tabsub">${subs.map(([v,l])=>`<button class="${sub===v?"on":""}" onclick="App._cfgView='${v}';App.render('config')">${l}</button>`).join("")}</div>`;
+  let body="";
+  if(sub==="decisiones") body=this.cfgDecisiones();
+  else if(sub==="canales") body=this.cfgCanales();
+  else if(sub==="kpi") body=this.cfgKpi();
+  else if(sub==="metas") body=this.cfgMetas();
+  else if(sub==="clientes") body=this.cfgClientes();
+  else if(sub==="github") body=this.cfgGithub();
+  return tabs+body;
+};
+App.cfgDecisiones=function(){
+  const c=this.config;
+  return `<div class="card">
+    <h3>Reglas de negocio activas</h3>
+    <div class="kf-list" style="margin-top:12px">
+      <label class="chk"><input type="checkbox" ${c.excludePrestaSinComp?"checked":""} onchange="App.cfgToggle('excludePrestaSinComp',this.checked)">
+        Excluir de la venta los pedidos PrestaShop sin comprobante ERP <span class="muted">(por defecto: no suman, pero se reportan)</span></label>
+    </div>
+    <div class="note" style="margin-top:14px">Reglas fijas del motor: la venta principal usa <b>solo comprobantes ERP válidos sin IGV</b> (IGV = 1.18). Las notas de crédito (SUNAT 07) <b>restan</b>. Las operaciones gratuitas se reportan aparte y <b>no</b> suman. Masterclass es una <b>línea transversal</b> (cupos y monto medidos por separado), no un centro de ingresos.</div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Tolerancias de cuadre publicitario</h3>
+    <div class="frow" style="margin-top:10px">
+      <div class="fg"><label>Verde ≤ (%)</label><input type="number" value="${c.cuadreTol.verde}" onchange="App.cfgPath('cuadreTol.verde',+this.value)" style="width:100px"></div>
+      <div class="fg"><label>Amarillo ≤ (%)</label><input type="number" value="${c.cuadreTol.amarillo}" onchange="App.cfgPath('cuadreTol.amarillo',+this.value)" style="width:100px"></div>
+    </div>
+  </div>`;
+};
+App.cfgCanales=function(){
+  const rows=this.canalMap.map((m,i)=>`<tr>
+    <td><input value="${esc(m.centroIngresoERP)}" onchange="App.canalEdit(${i},'centroIngresoERP',this.value)" placeholder="(vacío)" style="width:150px"></td>
+    <td><select onchange="App.canalEdit(${i},'ambitoComercial',this.value)">${["Digital","Presencial","Otros"].map(a=>`<option ${m.ambitoComercial===a?"selected":""}>${a}</option>`).join("")}</select></td>
+    <td><input value="${esc(m.canalNormalizado)}" onchange="App.canalEdit(${i},'canalNormalizado',this.value)" style="width:130px"></td>
+    <td style="text-align:center"><input type="checkbox" ${m.activo?"checked":""} onchange="App.canalEdit(${i},'activo',this.checked)"></td>
+    <td><input value="${esc(m.observacion||"")}" onchange="App.canalEdit(${i},'observacion',this.value)" style="width:180px"></td>
+    <td><button class="btn sm danger" onclick="App.canalDel(${i})">×</button></td></tr>`).join("");
+  // centros sin mapear
+  const mapped=new Set(this.canalMap.map(m=>nh(m.centroIngresoERP)));
+  const unmapped=[...new Set(this.detalle.map(d=>d.centroIngresoERP).concat(this.comprobantes.map(c=>c.centroIngresoERP)))]
+    .filter(c=>!mapped.has(nh(c))).filter(c=>c!=null);
+  const warn=unmapped.length?`<div class="note warn" style="margin-top:12px">Centros sin mapear (caen en <b>SIN ASIGNAR</b>): ${unmapped.slice(0,12).map(c=>`<code class="kf">${esc(c||"(vacío)")}</code>`).join(" ")}${unmapped.length>12?" …":""}. Agrégalos abajo.</div>`:`<div class="note ok" style="margin-top:12px">Todos los centros de ingresos del ERP están mapeados.</div>`;
+  return `<div class="card">
+    <h3>Mapeo de centros de ingreso → ámbito y canal</h3>
+    <div class="ch-sub">El valor original del ERP se conserva siempre; aquí defines el canal normalizado para los análisis. Coincidencia por inclusión de texto (minúsculas).</div>
+    ${warn}
+    <div style="overflow:auto;margin-top:12px"><table class="dt"><thead><tr><th>Centro ERP</th><th>Ámbito</th><th>Canal normalizado</th><th>Activo</th><th>Observación</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div style="margin-top:12px;display:flex;gap:10px"><button class="btn sm" onclick="App.canalAdd()">+ Agregar regla</button><button class="btn sm" onclick="App.canalReset()">Restaurar por defecto</button></div>
+  </div>`;
+};
+App.canalEdit=async function(i,k,v){ this.canalMap[i][k]=v; await this.saveStore("rawCanalMapping",this.canalMap); this.rebuild(); this.toast("Mapeo actualizado","ok"); };
+App.canalAdd=async function(){ this.canalMap.push({centroIngresoERP:"",ambitoComercial:"Otros",canalNormalizado:"OTRO",activo:true,observacion:""}); await this.saveStore("rawCanalMapping",this.canalMap); this.render("config"); };
+App.canalDel=async function(i){ this.canalMap.splice(i,1); await this.saveStore("rawCanalMapping",this.canalMap); this.rebuild(); this.render("config"); };
+App.canalReset=async function(){ this.canalMap=JSON.parse(JSON.stringify(DEFAULT_CANAL_MAP)); await this.saveStore("rawCanalMapping",this.canalMap); this.rebuild(); this.render("config"); this.toast("Mapeo restaurado","ok"); };
+
+App.cfgKpi=function(){
+  const dirLbl={MAYOR_ES_MEJOR:"Mayor mejor",MENOR_ES_MEJOR:"Menor mejor",RANGO_OBJETIVO:"Rango objetivo"};
+  const rows=this.kpiConfig.map((k,i)=>`<tr>
+    <td><b>${esc(k.nombreKPI)}</b><div class="muted small">${esc(k.idKPI)} · ${esc(k.unidad)}</div></td>
+    <td><select onchange="App.kpiEdit(${i},'direccion',this.value)">${Object.keys(dirLbl).map(d=>`<option value="${d}" ${k.direccion===d?"selected":""}>${dirLbl[d]}</option>`).join("")}</select></td>
+    <td><input type="number" value="${k.limiteRojo}" onchange="App.kpiEdit(${i},'limiteRojo',+this.value)" style="width:80px"></td>
+    <td><input type="number" value="${k.limiteAmarillo}" onchange="App.kpiEdit(${i},'limiteAmarillo',+this.value)" style="width:80px"></td>
+    <td><input type="number" value="${k.limiteVerde}" onchange="App.kpiEdit(${i},'limiteVerde',+this.value)" style="width:80px"></td>
+    <td><input type="number" value="${k.meta}" onchange="App.kpiEdit(${i},'meta',+this.value)" style="width:80px"></td>
+    <td style="text-align:center"><input type="checkbox" ${k.activo?"checked":""} onchange="App.kpiEdit(${i},'activo',this.checked)"></td></tr>`).join("");
+  return `<div class="card">
+    <h3>Configuración de KPI y semáforos</h3>
+    <div class="ch-sub">Define rangos rojo / amarillo / verde por indicador. El ROAS WhatsApp usa <b>rango objetivo</b> (zona 11–12× = eficiencia defendida, ni poco ni sobreinversión).</div>
+    <div style="overflow:auto;margin-top:12px"><table class="dt"><thead><tr><th>KPI</th><th>Dirección</th><th>Rojo</th><th>Amarillo</th><th>Verde</th><th>Meta</th><th>Activo</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div style="margin-top:12px"><button class="btn sm" onclick="App.kpiReset()">Restaurar por defecto</button></div>
+  </div>`;
+};
+App.kpiEdit=async function(i,k,v){ this.kpiConfig[i][k]=v; await this.saveStore("rawKpiConfig",this.kpiConfig); this.toast("KPI actualizado","ok"); };
+App.kpiReset=async function(){ this.kpiConfig=JSON.parse(JSON.stringify(DEFAULT_KPI)); await this.saveStore("rawKpiConfig",this.kpiConfig); this.render("config"); this.toast("KPI restaurados","ok"); };
+
+App.cfgMetas=function(){
+  const byCanal={}; this.metas.forEach(m=>{ const x=byCanal[m.canal]||(byCanal[m.canal]={canal:m.canal,linea:m.linea,total:0,meses:0}); x.total+=m.meta; x.meses++; });
+  const rows=Object.values(byCanal).sort((a,b)=>b.total-a.total);
+  const cols=[{k:"canal",label:"Canal meta"},{k:"linea",label:"Línea"},
+    {k:"meses",label:"Meses con meta",num:true,fmt:v=>fmt.int(v)},
+    {k:"total",label:"Meta anual",num:true,fmt:v=>fmt.money(v)}];
+  return `<div class="card">
+    <h3>Metas cargadas</h3>
+    <div class="frow" style="margin-top:10px">
+      <div class="fg"><label>Año de las metas</label><input type="number" value="${this.metasYear}" onchange="App.setMetasYear(+this.value)" style="width:110px"></div>
+      <div class="fg" style="align-self:flex-end"><span class="muted">${fmt.int(this.metas.length)} registros mensuales · CUPO MASTERCLASS se mapea a la línea Masterclass.</span></div>
+    </div>
+    ${this.metas.length?this.table("tbl_metas",cols,rows,{sort:"total",search:false,per:15}):'<div class="note warn" style="margin-top:12px">Aún no cargas el cuadro de metas. Ve a «Cargar datos» y sube el Excel de metas.</div>'}
+    <div class="note" style="margin-top:12px">Para editar metas puntuales, recarga el Excel con los valores corregidos: la carga reemplaza por canal, mes y línea.</div>
+  </div>`;
+};
+App.setMetasYear=function(y){ this.metasYear=y; this.toast("Año de metas: "+y+". Recarga el Excel de metas para reasignar.","ok"); };
+
+App.cfgClientes=function(){
+  const r=this.config.rfm;
+  const f=(k,l)=>`<div class="fg"><label>${l}</label><input type="number" value="${r[k]}" onchange="App.cfgPath('rfm.${k}',+this.value)" style="width:90px"></div>`;
+  return `<div class="card">
+    <h3>Umbrales RFM</h3>
+    <div class="ch-sub">Definen la segmentación de clientes. R = recencia en días, F = frecuencia (n.º pedidos), M = valor sin IGV.</div>
+    <div class="sec-h" style="margin-top:12px">FEI (élite)</div>
+    <div class="frow">${f("feiR","Recencia ≤")}${f("feiF","Frecuencia ≥")}${f("feiM","Monto ≥")}</div>
+    <div class="sec-h" style="margin-top:10px">Prospecto FEI</div>
+    <div class="frow">${f("prospR","Recencia ≤")}${f("prospF","Frecuencia ≥")}</div>
+    <div class="sec-h" style="margin-top:10px">Cortes de recencia</div>
+    <div class="frow">${f("regR","Regulares ≤")}${f("segR","Seguimiento ≤")}<div class="fg"><label>Mayor →</label><div style="padding-top:8px" class="muted">Reactivación</div></div></div>
+    <div style="margin-top:12px"><button class="btn sm primary" onclick="App.rebuild();App.toast('Segmentación recalculada','ok')">Recalcular segmentos</button></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Productos hero y exclusiones</h3>
+    <div class="frow" style="margin-top:10px">
+      <div class="fg" style="flex:1"><label>Productos hero (separados por coma)</label><input value="${esc(this.config.heroes.join(", "))}" onchange="App.cfgList('heroes',this.value)" style="width:100%"></div>
+    </div>
+    <div class="frow" style="margin-top:8px">
+      <div class="fg" style="flex:1"><label>Palabras excluidas del conteo de unidades (delivery, obsequios…)</label><input value="${esc(this.config.excludeWords.join(", "))}" onchange="App.cfgList('excludeWords',this.value)" style="width:100%"></div>
+    </div>
+    <div class="note" style="margin-top:10px">Rutina de skincare (orden fijo): Pack Doble Limpieza → Tónico (Mayu / Absolute Bliss) → Cybelle → Calypso → Tratamiento (Hera / Theia / Athena). Express = Pack Doble Limpieza + Calypso.</div>
+  </div>`;
+};
+
+App.cfgGithub=function(){
+  const g=this.config.github||{};
+  return `<div class="card">
+    <h3>Publicar en GitHub Pages</h3>
+    <div class="ch-sub">Sube el seed (datos incrustados) a tu repositorio. El token se guarda <b>solo en este navegador</b> (IndexedDB) y nunca se incluye en el seed.</div>
+    <div class="frow" style="margin-top:12px">
+      <div class="fg" style="flex:1"><label>Repositorio (usuario/repo)</label><input value="${esc(g.repo||"")}" onchange="App.cfgPath('github.repo',this.value)" placeholder="badosyosif033-dot/privado-yosif" style="width:100%"></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label>Rama</label><input value="${esc(g.branch||"main")}" onchange="App.cfgPath('github.branch',this.value)" style="width:120px"></div>
+      <div class="fg" style="flex:1"><label>Ruta del archivo</label><input value="${esc(g.path||"index.html")}" onchange="App.cfgPath('github.path',this.value)" style="width:100%"></div>
+    </div>
+    <div class="frow">
+      <div class="fg" style="flex:1"><label>Token de acceso personal (fine-grained, permiso Contents)</label><input type="password" value="${esc(g.token||"")}" onchange="App.cfgPath('github.token',this.value)" placeholder="github_pat_…" style="width:100%"></div>
+    </div>
+    <div class="note warn" style="margin-top:12px"><b>Seguridad:</b> usa un token <i>fine-grained</i> limitado solo a este repositorio y al permiso <code class="kf">Contents: Read and write</code>. Si el repo es público, cualquiera verá los datos publicados. Revoca el token si dejas de usar este equipo.</div>
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn primary" onclick="App.publishToGitHub()">⬆ Publicar seed ahora</button>
+      <span class="muted" id="ghStatus" style="align-self:center"></span>
+    </div>
+  </div>`;
+};
+
+App.publishToGitHub=async function(){
+  const g=this.config.github||{};
+  if(!g.repo||!g.token){ this.toast("Completa repositorio y token","warn"); return; }
+  const footer=`<button class="btn" onclick="App.closeModal()">Cancelar</button>
+    <button class="btn primary" onclick="App.doPublishGitHub()">Sí, publicar</button>`;
+  this.modal("Publicar en GitHub",`<p>Vas a subir el seed con los datos actuales a <b>${esc(g.repo)}</b> (rama <b>${esc(g.branch||"main")}</b>, archivo <code class="kf">${esc(g.path||"index.html")}</code>).</p><div class="note warn" style="margin-top:10px">Esto sobrescribe el archivo remoto. Confirma que es tu repositorio.</div>`,footer);
+};
+App.doPublishGitHub=async function(){
+  this.closeModal();
+  const g=this.config.github;
+  const status=(t)=>{ const el=$("#ghStatus"); if(el)el.textContent=t; };
+  try{
+    status("Generando seed…");
+    const backup=this.buildBackupObject(); const json=JSON.stringify(backup);
+    const doc=document.documentElement.cloneNode(true);
+    const content=doc.querySelector("#content"); if(content)content.innerHTML="";
+    doc.querySelectorAll("script[data-seed]").forEach(s=>s.remove());
+    const ss=document.createElement("script"); ss.setAttribute("data-seed","1");
+    ss.textContent="window.__SEED__="+JSON.stringify(json)+";";
+    (doc.querySelector("head")||doc.firstElementChild).appendChild(ss);
+    const html="<!doctype html>\n<html lang=\"es\">"+doc.innerHTML+"</html>";
+    const b64=btoa(unescape(encodeURIComponent(html)));
+    const api="https://api.github.com/repos/"+g.repo+"/contents/"+encodeURIComponent(g.path||"index.html");
+    const headers={Authorization:"Bearer "+g.token,Accept:"application/vnd.github+json"};
+    status("Consultando archivo remoto…");
+    let sha=null;
+    try{ const r=await fetch(api+"?ref="+(g.branch||"main"),{headers}); if(r.ok){ const j=await r.json(); sha=j.sha; } }catch(e){}
+    status("Subiendo…");
+    const res=await fetch(api,{method:"PUT",headers:{...headers,"Content-Type":"application/json"},
+      body:JSON.stringify({message:"Actualizar tablero Lou Botanicals "+new Date().toISOString(),content:b64,branch:g.branch||"main",sha:sha||undefined})});
+    if(res.ok){ status("Publicado ✓"); this.toast("Seed publicado en GitHub","ok"); }
+    else { const j=await res.json().catch(()=>({})); status("Error: "+(j.message||res.status)); this.toast("GitHub rechazó la publicación: "+(j.message||res.status),"bad"); }
+  }catch(e){ console.error(e); status("Error de red"); this.toast("No se pudo publicar (¿token o red?)","bad"); }
+};
+
+/* ---- config helpers ---- */
+App.cfgToggle=async function(k,v){ this.config[k]=v; await this.saveConfig(); this.rebuild(); this.toast("Regla actualizada","ok"); };
+App.cfgPath=async function(path,v){ const ks=path.split("."); let o=this.config; for(let i=0;i<ks.length-1;i++)o=o[ks[i]]=o[ks[i]]||{}; o[ks[ks.length-1]]=v; await this.saveConfig(); this.toast("Guardado","ok"); };
+App.cfgList=async function(k,v){ this.config[k]=v.split(",").map(x=>x.trim()).filter(Boolean); await this.saveConfig(); this.rebuild(); this.toast("Lista actualizada","ok"); };
+
+/* ===================== BOOT ===================== */
+App.boot=async function(){
+  await DB.open();
+  // import embedded seed on first run (empty base)
+  if(window.__SEED__){ try{ const existing=await DB.all("rawComprobantesERP");
+    if(!existing.length){ const obj=JSON.parse(window.__SEED__); await this.importBackupObject(obj,true); this._fromSeed=true; } }catch(e){ console.warn("seed import failed",e); } }
+  await this.loadAll();
+  this.buildNav();
+  this.checkPersistence();
+  this.bindGlobals();
+  this.rebuild();
+  this.updateMeta&&this.updateMeta();
+  this.go(location.hash.replace("#","")||"resumen");
+  if(this._fromSeed)this.toast("Datos cargados desde la semilla incrustada","ok");
+};
+</script>
+<script>
+/* ===================== ARRANQUE ===================== */
+window.addEventListener("DOMContentLoaded",()=>{
+  App.boot().catch(e=>{ console.error("Boot error",e);
+    const c=document.getElementById("content");
+    if(c)c.innerHTML='<div class="card"><div class="empty"><div class="e-ic">⚠️</div><div class="e-t">No se pudo iniciar el tablero</div><div class="muted">'+(e&&e.message?String(e.message):"Error desconocido")+'. Si abriste el archivo con doble clic (file://) algunas funciones de almacenamiento pueden estar limitadas; publícalo en GitHub Pages o sírvelo por HTTP.</div></div></div>';
+  });
+});
+</script>
+</body>
+</html>
